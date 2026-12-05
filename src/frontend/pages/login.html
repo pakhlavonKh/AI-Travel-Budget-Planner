@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in - AI Travel Planner</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container">
+      <a class="brand" href="../index.html">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>
+        AI Travel Planner
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <nav class="nav-links" id="nav-auth" aria-label="Main navigation"></nav>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="card auth-card">
+      <h1>Welcome back</h1>
+      <p class="text-muted">Sign in to view and plan your trips.</p>
+
+      <div class="demo-hint">
+        <strong>Demo account:</strong> traveler@example.com / password123
+      </div>
+
+      <div id="alert"></div>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input class="input" type="email" id="email" name="email" autocomplete="email" required>
+          <div class="field-error" id="email-error"></div>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-group">
+            <input class="input" type="password" id="password" name="password" autocomplete="current-password" required>
+            <button class="btn btn-sm" type="button" data-toggle-password="password" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+          <div class="field-error" id="password-error"></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" id="submit-btn">Sign in</button>
+      </form>
+
+      <p class="text-center text-muted" style="margin:1.25rem 0 0;">
+        Don't have an account? <a href="register.html">Create one</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>&copy; <span id="year"></span> AI Travel Planner</span>
+      <span>All prices are estimates.</span>
+    </div>
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/pages/login.js"></script>
+</body>
+</html>

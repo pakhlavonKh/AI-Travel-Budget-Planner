@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plan a trip - AI Travel Planner</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container">
+      <a class="brand" href="../index.html">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>
+        AI Travel Planner
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <nav class="nav-links" id="nav-auth" aria-label="Main navigation"></nav>
+    </div>
+  </header>
+
+  <main class="section-sm">
+    <div class="container" style="max-width:820px;">
+      <div class="page-header">
+        <div>
+          <h1>Plan a new trip</h1>
+          <p class="text-muted" style="margin:0;">Tell us about your trip and we'll build a budgeted itinerary.</p>
+        </div>
+      </div>
+
+      <div id="alert"></div>
+
+      <form id="trip-form" class="card" novalidate>
+        <div class="form-group">
+          <label for="destination">Destination</label>
+          <input class="input" type="text" id="destination" name="destination" placeholder="e.g. Rome, Italy" maxlength="100" required>
+          <div class="field-error" id="destination-error"></div>
+        </div>
+
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label for="start_date">Start date</label>
+            <input class="input" type="date" id="start_date" name="start_date" required>
+            <div class="field-error" id="start_date-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="end_date">End date</label>
+            <input class="input" type="date" id="end_date" name="end_date" required>
+            <div class="field-error" id="end_date-error"></div>
+          </div>
+          <div class="form-group">
+            <span class="label">Duration</span>
+            <div class="input" id="duration" aria-live="polite" style="background:var(--color-bg);">&mdash;</div>
+          </div>
+        </div>
+
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label for="travelers_count">Travelers</label>
+            <input class="input" type="number" id="travelers_count" name="travelers_count" min="1" max="30" value="1" required>
+            <div class="field-error" id="travelers_count-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="budget_total">Total budget</label>
+            <input class="input" type="number" id="budget_total" name="budget_total" min="1" step="any" placeholder="1500" required>
+            <div class="field-error" id="budget_total-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="currency">Currency</label>
+            <select class="input" id="currency" name="currency">
+              <option value="USD">USD - US Dollar</option>
+              <option value="EUR">EUR - Euro</option>
+              <option value="GBP">GBP - British Pound</option>
+              <option value="TRY">TRY - Turkish Lira</option>
+              <option value="JPY">JPY - Japanese Yen</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="label" id="pace-label">Travel pace</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="pace-label">
+            <label><input type="radio" name="pace" value="relaxed"><span>Relaxed</span></label>
+            <label><input type="radio" name="pace" value="balanced" checked><span>Balanced</span></label>
+            <label><input type="radio" name="pace" value="fast"><span>Fast</span></label>
+          </div>
+          <div class="hint">Relaxed: 2 activities/day &middot; Balanced: 3 &middot; Fast: 4</div>
+        </div>
+
+        <div class="form-group">
+          <span class="label" id="interests-label">Interests</span>
+          <fieldset class="chip-group" id="interests" aria-labelledby="interests-label"></fieldset>
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Notes <span class="text-muted">(optional)</span></label>
+          <textarea class="input" id="notes" name="notes" maxlength="1000" placeholder="e.g. We prefer walking tours and vegetarian restaurants."></textarea>
+          <div class="hint"><span id="notes-count">0</span>/1000</div>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">
+          <a class="btn btn-ghost" href="dashboard.html">Cancel</a>
+          <button class="btn btn-primary" type="submit" id="submit-btn">Generate itinerary</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite">
+    <div class="card">
+      <span class="spinner" aria-hidden="true"></span>
+      <div>
+        <strong>Building your itinerary...</strong>
+        <div class="text-muted" style="font-size:0.9rem;">This can take up to a minute.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <span>&copy; <span id="year"></span> AI Travel Planner</span>
+      <span>All prices are estimates.</span>
+    </div>
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/pages/create-trip.js"></script>
+</body>
+</html>

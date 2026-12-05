@@ -1,0 +1,667 @@
+/**
+ * Centralized HTTP client for the AI Travel Planner backend.
+ *
+ * Follows docs/api-contract.md. While the FastAPI backend is under development,
+ * requests fall back to an in-browser MockStorage implementation when the backend
+ * is unreachable (network error only — real HTTP errors are always surfaced).
+ */
+(function (global) {
+  'use strict';
+
+  const API_BASE_URL = 'http://127.0.0.1:8000/api';
+  const DEFAULT_TIMEOUT_MS = 15000;
+  const LLM_TIMEOUT_MS = 60000;
+  const USE_MOCK_FALLBACK = true;
+
+  const TOKEN_KEY = 'atp_token';
+  const USER_KEY = 'atp_user';
+  const MOCK_MODE_KEY = 'atp_mock_mode';
+
+  const CURRENCIES = ['USD', 'EUR', 'GBP', 'TRY', 'JPY'];
+  const PACES = ['relaxed', 'balanced', 'fast'];
+  const PERIODS = ['Morning', 'Afternoon', 'Evening'];
+  const CATEGORIES = ['Accommodation', 'Food', 'Transportation', 'Attractions & Activities', 'Miscellaneous'];
+  const INTERESTS = ['history', 'culture', 'food', 'nature', 'art', 'nightlife', 'shopping', 'adventure'];
+  const STATUSES = ['planned', 'completed', 'cancelled'];
+
+  class ApiError extends Error {
+    constructor(status, message, errors) {
+      super(message || 'Request failed');
+      this.name = 'ApiError';
+      this.status = status;
+      this.errors = errors || [];
+    }
+  }
+
+  function isMockMode() {
+    return sessionStorage.getItem(MOCK_MODE_KEY) === '1';
+  }
+
+  async function apiRequest(path, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const body = options.body;
+    const auth = options.auth !== false;
+    const timeout = options.timeout || DEFAULT_TIMEOUT_MS;
+    const token = localStorage.getItem(TOKEN_KEY);
+
+    if (USE_MOCK_FALLBACK && isMockMode()) {
+      return MockStorage.handle(method, path, body, auth ? token : null);
+    }
+
+    const headers = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (auth && token) headers.Authorization = 'Bearer ' + token;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    let response;
+    try {
+      response = await fetch(API_BASE_URL + path, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      clearTimeout(timer);
+      if (err.name === 'AbortError') {
+        throw new ApiError(504, 'The server took too long to respond. Please try again.');
+      }
+      if (USE_MOCK_FALLBACK) {
+        sessionStorage.setItem(MOCK_MODE_KEY, '1');
+        return MockStorage.handle(method, path, body, auth ? token : null);
+      }
+      throw new ApiError(0, 'Cannot reach the server. Please check your connection.');
+    }
+    clearTimeout(timer);
+
+    if (response.status === 204) return null;
+    let data = null;
+    try {
+      data = await response.json();
+    } catch (_) {
+      data = null;
+    }
+    if (!response.ok) {
+      const message = data && typeof data.detail === 'string' ? data.detail : 'Request failed (' + response.status + ')';
+      throw new ApiError(response.status, message, data && data.errors);
+    }
+    return data;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* MockStorage: localStorage-backed stand-in for the FastAPI backend   */
+  /* ------------------------------------------------------------------ */
+
+  const MockStorage = (function () {
+    const USERS_KEY = 'atp_mock_users';
+    const TRIPS_KEY = 'atp_mock_trips';
+    const SESSIONS_KEY = 'atp_mock_sessions';
+    const SEQ_KEY = 'atp_mock_seq';
+
+    // Approximate USD -> currency multipliers. Mock only; the backend owns real rates.
+    const RATES = { USD: 1, EUR: 0.92, GBP: 0.79, TRY: 34, JPY: 150 };
+
+    const ACTIVITY_LIBRARY = {
+      history: [
+        { title: 'Historic Old Town Walking Tour', description: 'Explore the historic centre of {city} on foot and learn the stories behind its landmarks.', category: 'Attractions & Activities', cost: 20, free: false, location: 'Old Town' },
+        { title: 'National History Museum', description: 'Discover the history of {city} through archaeological finds and permanent exhibitions.', category: 'Attractions & Activities', cost: 18, free: false, location: 'Museum District' },
+        { title: 'Self-Guided Heritage Trail', description: 'Follow a free heritage trail past monuments, churches, and historic squares of {city}.', category: 'Attractions & Activities', cost: 0, free: true, location: 'City Centre' },
+      ],
+      culture: [
+        { title: 'Local Neighbourhood Discovery', description: 'Wander through a characterful neighbourhood of {city} and see everyday local life.', category: 'Attractions & Activities', cost: 0, free: true, location: 'Historic Quarter' },
+        { title: 'Traditional Performance Evening', description: 'Watch a traditional music or dance performance showcasing the culture of {city}.', category: 'Attractions & Activities', cost: 35, free: false, location: 'Cultural Centre' },
+        { title: 'Free Cathedral & Main Square Visit', description: 'Visit the main square and its landmark place of worship (free entry).', category: 'Attractions & Activities', cost: 0, free: true, location: 'Main Square' },
+      ],
+      food: [
+        { title: 'Guided Food Tasting Tour', description: 'Sample regional specialities of {city} with a local food guide.', category: 'Food', cost: 55, free: false, location: 'Food District' },
+        { title: 'Local Market Visit', description: 'Browse the central market of {city} and try affordable local snacks.', category: 'Food', cost: 10, free: true, location: 'Central Market' },
+        { title: 'Cooking Class', description: 'Learn to cook a classic local dish in a hands-on class.', category: 'Attractions & Activities', cost: 60, free: false, location: 'Culinary Studio' },
+      ],
+      nature: [
+        { title: 'City Park & Gardens Stroll', description: 'Relax in the largest park in {city} with its gardens and viewpoints.', category: 'Attractions & Activities', cost: 0, free: true, location: 'City Park' },
+        { title: 'Scenic Viewpoint Hike', description: 'Hike up to a panoramic viewpoint overlooking {city}.', category: 'Attractions & Activities', cost: 0, free: true, location: 'Hilltop Viewpoint' },
+        { title: 'Day Trip to Nature Reserve', description: 'Take a guided excursion to a nearby nature reserve outside {city}.', category: 'Transportation', cost: 45, free: false, location: 'Nature Reserve' },
+      ],
+      art: [
+        { title: 'Fine Arts Museum', description: 'See the most important art collection in {city}.', category: 'Attractions & Activities', cost: 20, free: false, location: 'Arts District' },
+        { title: 'Street Art & Galleries Walk', description: 'Explore murals and free independent galleries around {city}.', category: 'Attractions & Activities', cost: 0, free: true, location: 'Creative Quarter' },
+        { title: 'Contemporary Art Gallery', description: 'Visit a contemporary gallery featuring local and international artists.', category: 'Attractions & Activities', cost: 15, free: false, location: 'Gallery Row' },
+      ],
+      nightlife: [
+        { title: 'Rooftop Bar Evening', description: 'Enjoy drinks with a view over {city} at sunset.', category: 'Food', cost: 30, free: false, location: 'Rooftop Terrace' },
+        { title: 'Live Music Venue', description: 'Catch a live band at a popular local music venue.', category: 'Attractions & Activities', cost: 25, free: false, location: 'Entertainment District' },
+        { title: 'Evening Promenade', description: 'Join locals for an evening walk along the lively promenade of {city}.', category: 'Attractions & Activities', cost: 0, free: true, location: 'Waterfront' },
+      ],
+      shopping: [
+        { title: 'Main Shopping Street', description: 'Browse shops and boutiques on the main shopping street of {city}.', category: 'Miscellaneous', cost: 40, free: false, location: 'Shopping Street' },
+        { title: 'Flea & Craft Market', description: 'Hunt for souvenirs and handmade crafts at a local market.', category: 'Miscellaneous', cost: 15, free: true, location: 'Craft Market' },
+      ],
+      adventure: [
+        { title: 'Guided Bike Tour', description: 'Cycle around the highlights of {city} with a local guide.', category: 'Attractions & Activities', cost: 35, free: false, location: 'Bike Hub' },
+        { title: 'Kayak or Boat Excursion', description: 'Get out on the water for a different perspective of {city}.', category: 'Attractions & Activities', cost: 50, free: false, location: 'Harbour' },
+        { title: 'Urban Hiking Route', description: 'Follow a challenging but free urban hiking route across {city}.', category: 'Attractions & Activities', cost: 0, free: true, location: 'City Trails' },
+      ],
+    };
+
+    const DINNERS = [
+      { title: 'Dinner at a Traditional Restaurant', description: 'Enjoy a sit-down dinner of local cuisine in {city}.', category: 'Food', cost: 35, free: false, location: 'Restaurant District' },
+      { title: 'Street Food Dinner', description: 'Eat like a local at popular street food stalls.', category: 'Food', cost: 12, free: true, location: 'Night Market' },
+    ];
+
+    const THEME_LABELS = {
+      history: 'History & Heritage', culture: 'Local Culture', food: 'Food & Flavours', nature: 'Parks & Nature',
+      art: 'Art & Design', nightlife: 'Evenings Out', shopping: 'Markets & Shopping', adventure: 'Active Adventures',
+    };
+
+    const PACE_PERIODS = {
+      relaxed: ['Morning', 'Evening'],
+      balanced: ['Morning', 'Afternoon', 'Evening'],
+      fast: ['Morning', 'Morning', 'Afternoon', 'Evening'],
+    };
+
+    function read(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+    function write(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+    function nextId(name) {
+      const seq = read(SEQ_KEY, {});
+      seq[name] = (seq[name] || 0) + 1;
+      write(SEQ_KEY, seq);
+      return seq[name];
+    }
+    function nowIso() {
+      return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    }
+    function delay(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+    // Non-cryptographic hash: the mock never stores plaintext passwords.
+    function mockHash(text) {
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'mock$' + (h >>> 0).toString(16);
+    }
+    function publicUser(u) {
+      const { password_hash, ...rest } = u;
+      return { ...rest };
+    }
+    function validationError(field, message) {
+      return new ApiError(422, 'Validation failed', [{ field, message }]);
+    }
+
+    function ensureSeed() {
+      const users = read(USERS_KEY, null);
+      if (users) return;
+      const ts = nowIso();
+      write(USERS_KEY, [{
+        id: nextId('user'),
+        name: 'Demo Traveler',
+        email: 'traveler@example.com',
+        password_hash: mockHash('password123'),
+        default_currency: 'USD',
+        default_interests: ['history', 'food'],
+        created_at: ts,
+        updated_at: ts,
+      }]);
+      write(TRIPS_KEY, []);
+      write(SESSIONS_KEY, {});
+    }
+
+    function currentUser(token) {
+      if (!token) throw new ApiError(401, 'Not authenticated');
+      const sessions = read(SESSIONS_KEY, {});
+      const userId = sessions[token];
+      const user = read(USERS_KEY, []).find((u) => u.id === userId);
+      if (!user) throw new ApiError(401, 'Session expired. Please sign in again.');
+      return user;
+    }
+
+    function createSession(user) {
+      const token = 'mock.' + user.id + '.' + Math.random().toString(36).slice(2);
+      const sessions = read(SESSIONS_KEY, {});
+      sessions[token] = user.id;
+      write(SESSIONS_KEY, sessions);
+      return { token, token_type: 'bearer', user: publicUser(user) };
+    }
+
+    /* ---------------- validation ---------------- */
+
+    function isEmail(v) {
+      return typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    }
+    function isIsoDate(v) {
+      return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z'));
+    }
+    function daysBetween(start, end) {
+      return Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000);
+    }
+    function addDays(iso, n) {
+      const d = new Date(iso + 'T00:00:00Z');
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    }
+    function todayIso() {
+      const d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function validateTripRequest(r) {
+      if (!r || typeof r !== 'object') throw new ApiError(400, 'Malformed request');
+      const destination = typeof r.destination === 'string' ? r.destination.trim() : '';
+      if (destination.length < 2 || destination.length > 100) throw validationError('destination', 'Destination must be 2-100 characters');
+      if (!isIsoDate(r.start_date)) throw validationError('start_date', 'Invalid start date');
+      if (!isIsoDate(r.end_date)) throw validationError('end_date', 'Invalid end date');
+      if (r.start_date < todayIso()) throw validationError('start_date', 'Start date cannot be in the past');
+      const duration = daysBetween(r.start_date, r.end_date) + 1;
+      if (duration < 1) throw validationError('end_date', 'End date must be on or after start date');
+      if (duration > 30) throw validationError('end_date', 'Trips can be at most 30 days long');
+      const travelers = Number(r.travelers_count);
+      if (!Number.isInteger(travelers) || travelers < 1 || travelers > 30) throw validationError('travelers_count', 'Travelers must be between 1 and 30');
+      const budget = Number(r.budget_total);
+      if (!(budget > 0) || budget > 10000000) throw validationError('budget_total', 'Budget must be greater than 0');
+      if (!CURRENCIES.includes(r.currency)) throw validationError('currency', 'Unsupported currency');
+      const pace = r.pace || 'balanced';
+      if (!PACES.includes(pace)) throw validationError('pace', 'Unsupported pace');
+      const interests = Array.isArray(r.interests) ? [...new Set(r.interests)] : [];
+      if (interests.some((i) => !INTERESTS.includes(i))) throw validationError('interests', 'Unsupported interest');
+      const notes = typeof r.notes === 'string' ? r.notes.trim() : '';
+      if (notes.length > 1000) throw validationError('notes', 'Notes must be at most 1000 characters');
+      return {
+        destination, start_date: r.start_date, end_date: r.end_date, duration_days: duration,
+        travelers_count: travelers, budget_total: budget, currency: r.currency, pace, interests, notes,
+      };
+    }
+
+    /* ---------------- itinerary + budget ---------------- */
+
+    function minorUnit(currency) {
+      return currency === 'JPY' ? 1 : 100;
+    }
+    function toMinor(amount, currency) {
+      return Math.round(amount * minorUnit(currency));
+    }
+    function fromMinor(minor, currency) {
+      return minor / minorUnit(currency);
+    }
+
+    function buildDays(req, lowerCost) {
+      const city = req.destination.split(',')[0].trim();
+      const rate = RATES[req.currency];
+      const interests = req.interests.length ? req.interests : ['history', 'culture', 'food', 'nature'];
+      const used = {};
+      const days = [];
+
+      function pick(interest) {
+        let pool = ACTIVITY_LIBRARY[interest];
+        if (lowerCost) pool = pool.filter((a) => a.free).length ? pool.filter((a) => a.free) : pool;
+        used[interest] = (used[interest] || 0) + 1;
+        return pool[(used[interest] - 1) % pool.length];
+      }
+      function toActivity(item, period, sortOrder) {
+        return {
+          period,
+          title: item.title,
+          description: item.description.replace(/\{city\}/g, city),
+          category: item.category,
+          cost: fromMinor(toMinor(item.cost * rate * req.travelers_count, req.currency), req.currency),
+          location: item.location,
+          sort_order: sortOrder,
+        };
+      }
+
+      for (let n = 1; n <= req.duration_days; n++) {
+        const theme = interests[(n - 1) % interests.length];
+        const activities = PACE_PERIODS[req.pace].map((period, idx) => {
+          if (period === 'Evening') {
+            const dinner = lowerCost ? DINNERS[1] : DINNERS[(n + 1) % 2 === 0 ? 0 : 1];
+            return toActivity(dinner, period, idx);
+          }
+          const interest = idx === 0 ? theme : interests[(n + idx) % interests.length];
+          return toActivity(pick(interest), period, idx);
+        });
+        days.push({
+          day_number: n,
+          date: addDays(req.start_date, n - 1),
+          title: n === 1 ? 'Arrival & ' + THEME_LABELS[theme] : THEME_LABELS[theme],
+          activities,
+        });
+      }
+      return days;
+    }
+
+    // Mirrors the backend budget calculator (Stage 5) closely enough for demo purposes.
+    function calculateBudget(trip) {
+      const c = trip.currency;
+      const rate = RATES[c];
+      const lower = !!trip.is_lower_cost_variant;
+      const travelers = trip.travelers_count;
+      const days = trip.duration_days;
+      const rooms = Math.ceil(travelers / 2);
+      const nights = Math.max(days - 1, 1);
+
+      const activityMinor = {};
+      CATEGORIES.forEach((cat) => (activityMinor[cat] = 0));
+      trip.days.forEach((d) => d.activities.forEach((a) => (activityMinor[a.category] += toMinor(a.cost, c))));
+
+      const minor = {
+        Accommodation: toMinor(70 * rate * rooms * nights * (lower ? 0.6 : 1), c) + activityMinor.Accommodation,
+        Food: toMinor(25 * rate * travelers * days * (lower ? 0.8 : 1), c) + activityMinor.Food,
+        Transportation: toMinor(8 * rate * travelers * days * (lower ? 0.5 : 1), c) + activityMinor.Transportation,
+        'Attractions & Activities': activityMinor['Attractions & Activities'],
+      };
+      const subtotal = minor.Accommodation + minor.Food + minor.Transportation + minor['Attractions & Activities'];
+      minor.Miscellaneous = Math.round(subtotal * 0.07) + activityMinor.Miscellaneous;
+
+      const totalMinor = CATEGORIES.reduce((sum, cat) => sum + minor[cat], 0);
+      const budgetMinor = toMinor(trip.budget_total, c);
+      trip.budget_breakdown = CATEGORIES.map((cat) => ({ category: cat, estimated_amount: fromMinor(minor[cat], c) }));
+      trip.estimated_total = fromMinor(totalMinor, c);
+      trip.remaining_budget = fromMinor(budgetMinor - totalMinor, c);
+      trip.over_budget = totalMinor > budgetMinor;
+      trip.consumption_percentage = Math.round((totalMinor / budgetMinor) * 1000) / 10;
+      trip.budget_metadata = {
+        currency: c,
+        is_estimate: true,
+        includes_flights: false,
+        includes_accommodation: true,
+        cost_basis: 'regional_fallback',
+        cost_profile: 'Demo baseline',
+        exchange_rate: null,
+        exchange_rate_timestamp: null,
+        notes: 'Demo-mode estimate. Excludes international flights and travel insurance.',
+      };
+      return trip;
+    }
+
+    function generateTrip(req, lowerCost, parentId) {
+      const trip = {
+        id: null,
+        ...req,
+        status: 'planned',
+        is_lower_cost_variant: !!lowerCost,
+        parent_trip_id: parentId || null,
+        days: buildDays(req, lowerCost),
+        created_at: null,
+        updated_at: null,
+      };
+      return calculateBudget(trip);
+    }
+
+    function summary(trip) {
+      const { days, ...rest } = trip;
+      return rest;
+    }
+
+    function sortTrips(trips) {
+      const today = todayIso();
+      const upcoming = trips.filter((t) => t.end_date >= today).sort((a, b) => a.start_date.localeCompare(b.start_date));
+      const past = trips.filter((t) => t.end_date < today).sort((a, b) => b.start_date.localeCompare(a.start_date));
+      return upcoming.concat(past);
+    }
+
+    function findOwnedTrip(user, id) {
+      const trip = read(TRIPS_KEY, []).find((t) => t.id === id && t.user_id === user.id);
+      if (!trip) throw new ApiError(404, 'Trip not found');
+      return trip;
+    }
+
+    function stripOwner(trip) {
+      const { user_id, ...rest } = trip;
+      return rest;
+    }
+
+    function sanitizeDays(days, duration, startDate) {
+      if (!Array.isArray(days) || days.length !== duration) throw validationError('days', 'Number of days must match trip duration');
+      return days.map((d, i) => {
+        if (!Array.isArray(d.activities) || !d.activities.length) throw validationError('days', 'Each day needs at least one activity');
+        return {
+          day_number: i + 1,
+          date: addDays(startDate, i),
+          title: String(d.title || 'Day ' + (i + 1)).slice(0, 150),
+          activities: d.activities.map((a, j) => {
+            if (!PERIODS.includes(a.period)) throw validationError('period', 'Invalid period');
+            if (!CATEGORIES.includes(a.category)) throw validationError('category', 'Invalid category');
+            const cost = Number(a.cost);
+            if (!(cost >= 0)) throw validationError('cost', 'Cost must be zero or positive');
+            return {
+              period: a.period,
+              title: String(a.title || '').slice(0, 150),
+              description: String(a.description || '').slice(0, 1000),
+              category: a.category,
+              cost,
+              location: String(a.location || '').slice(0, 200),
+              sort_order: j,
+            };
+          }),
+        };
+      });
+    }
+
+    /* ---------------- router ---------------- */
+
+    async function handle(method, path, body, token) {
+      ensureSeed();
+      const isAi = path.startsWith('/itineraries');
+      await delay(isAi ? 1200 : 250);
+
+      const tripMatch = path.match(/^\/trips\/(\d+)$/);
+      const route = method + ' ' + (tripMatch ? '/trips/:id' : path);
+
+      switch (route) {
+        case 'GET /health':
+          return { status: 'ok' };
+
+        case 'POST /auth/register': {
+          const name = String((body && body.name) || '').trim();
+          const email = String((body && body.email) || '').trim().toLowerCase();
+          const password = String((body && body.password) || '');
+          if (!name || name.length > 100) throw validationError('name', 'Name is required');
+          if (!isEmail(email)) throw validationError('email', 'Enter a valid email address');
+          if (password.length < 6 || password.length > 128) throw validationError('password', 'Password must be at least 6 characters');
+          const users = read(USERS_KEY, []);
+          if (users.some((u) => u.email === email)) throw new ApiError(409, 'An account with this email already exists');
+          const ts = nowIso();
+          const user = {
+            id: nextId('user'), name, email, password_hash: mockHash(password),
+            default_currency: 'USD', default_interests: [], created_at: ts, updated_at: ts,
+          };
+          users.push(user);
+          write(USERS_KEY, users);
+          return createSession(user);
+        }
+
+        case 'POST /auth/login': {
+          const email = String((body && body.email) || '').trim().toLowerCase();
+          const password = String((body && body.password) || '');
+          const user = read(USERS_KEY, []).find((u) => u.email === email);
+          if (!user || user.password_hash !== mockHash(password)) throw new ApiError(401, 'Invalid email or password');
+          return createSession(user);
+        }
+
+        case 'GET /auth/me':
+        case 'GET /users/me':
+          return publicUser(currentUser(token));
+
+        case 'PUT /users/me': {
+          const user = currentUser(token);
+          const users = read(USERS_KEY, []);
+          const idx = users.findIndex((u) => u.id === user.id);
+          const updated = { ...users[idx] };
+          if (body.name !== undefined) {
+            const name = String(body.name).trim();
+            if (!name || name.length > 100) throw validationError('name', 'Name is required');
+            updated.name = name;
+          }
+          if (body.email !== undefined) {
+            const email = String(body.email).trim().toLowerCase();
+            if (!isEmail(email)) throw validationError('email', 'Enter a valid email address');
+            if (users.some((u) => u.email === email && u.id !== user.id)) throw new ApiError(409, 'This email is already in use');
+            updated.email = email;
+          }
+          if (body.default_currency !== undefined) {
+            if (!CURRENCIES.includes(body.default_currency)) throw validationError('default_currency', 'Unsupported currency');
+            updated.default_currency = body.default_currency;
+          }
+          if (body.default_interests !== undefined) {
+            if (!Array.isArray(body.default_interests) || body.default_interests.some((i) => !INTERESTS.includes(i))) {
+              throw validationError('default_interests', 'Unsupported interest');
+            }
+            updated.default_interests = [...new Set(body.default_interests)];
+          }
+          updated.updated_at = nowIso();
+          users[idx] = updated;
+          write(USERS_KEY, users);
+          return publicUser(updated);
+        }
+
+        case 'GET /trips': {
+          const user = currentUser(token);
+          const trips = read(TRIPS_KEY, []).filter((t) => t.user_id === user.id).map(stripOwner);
+          return sortTrips(trips).map(summary);
+        }
+
+        case 'POST /trips': {
+          const user = currentUser(token);
+          const req = validateTripRequest(body);
+          const ts = nowIso();
+          const trip = calculateBudget({
+            id: nextId('trip'),
+            ...req,
+            status: STATUSES.includes(body.status) ? body.status : 'planned',
+            is_lower_cost_variant: !!body.is_lower_cost_variant,
+            parent_trip_id: body.parent_trip_id || null,
+            days: sanitizeDays(body.days, req.duration_days, req.start_date),
+            created_at: ts,
+            updated_at: ts,
+          });
+          const trips = read(TRIPS_KEY, []);
+          trips.push({ ...trip, user_id: user.id });
+          write(TRIPS_KEY, trips);
+          return trip;
+        }
+
+        case 'GET /trips/:id': {
+          const user = currentUser(token);
+          return stripOwner(findOwnedTrip(user, Number(tripMatch[1])));
+        }
+
+        case 'PUT /trips/:id': {
+          const user = currentUser(token);
+          const existing = findOwnedTrip(user, Number(tripMatch[1]));
+          const merged = { ...existing };
+          ['destination', 'start_date', 'end_date', 'travelers_count', 'budget_total', 'currency', 'pace', 'interests', 'notes'].forEach((f) => {
+            if (body[f] !== undefined) merged[f] = body[f];
+          });
+          const req = validateTripRequestForUpdate(merged, existing);
+          if (body.status !== undefined) {
+            if (!STATUSES.includes(body.status)) throw validationError('status', 'Invalid status');
+            merged.status = body.status;
+          }
+          const days = body.days !== undefined ? body.days : existing.days;
+          if (body.days === undefined && req.duration_days !== existing.duration_days) {
+            throw validationError('days', 'Trip length changed; please regenerate the itinerary');
+          }
+          const updated = calculateBudget({
+            ...merged,
+            ...req,
+            days: sanitizeDays(days, req.duration_days, req.start_date),
+            updated_at: nowIso(),
+          });
+          const trips = read(TRIPS_KEY, []);
+          const idx = trips.findIndex((t) => t.id === existing.id);
+          trips[idx] = updated;
+          write(TRIPS_KEY, trips);
+          return stripOwner(updated);
+        }
+
+        case 'DELETE /trips/:id': {
+          const user = currentUser(token);
+          const existing = findOwnedTrip(user, Number(tripMatch[1]));
+          write(TRIPS_KEY, read(TRIPS_KEY, []).filter((t) => t.id !== existing.id));
+          return null;
+        }
+
+        case 'POST /itineraries/generate': {
+          currentUser(token);
+          return generateTrip(validateTripRequest(body), false);
+        }
+
+        case 'POST /itineraries/alternatives': {
+          const user = currentUser(token);
+          let source;
+          if (body && body.trip_id) source = stripOwner(findOwnedTrip(user, Number(body.trip_id)));
+          else if (body && body.trip) source = body.trip;
+          else throw validationError('trip_id', 'trip_id or trip is required');
+          const req = validateTripRequestForUpdate(source, source);
+          const alt = generateTrip(req, true, source.id || null);
+          if (alt.estimated_total >= source.estimated_total) {
+            throw new ApiError(502, 'Could not find a cheaper alternative for this trip');
+          }
+          return alt;
+        }
+
+        default:
+          throw new ApiError(404, 'Not found');
+      }
+    }
+
+    // Saved trips may have start dates in the past; skip that check when updating.
+    function validateTripRequestForUpdate(trip, existing) {
+      const copy = { ...trip };
+      const today = todayIso();
+      if (copy.start_date < today && copy.start_date === existing.start_date) {
+        const shifted = { ...copy, start_date: today, end_date: addDays(today, daysBetween(copy.start_date, copy.end_date)) };
+        const res = validateTripRequest(shifted);
+        return { ...res, start_date: copy.start_date, end_date: copy.end_date };
+      }
+      return validateTripRequest(copy);
+    }
+
+    return { handle };
+  })();
+
+  /* ------------------------------------------------------------------ */
+  /* Public API                                                          */
+  /* ------------------------------------------------------------------ */
+
+  const API = {
+    ApiError,
+    isMockMode,
+    constants: { CURRENCIES, PACES, PERIODS, CATEGORIES, INTERESTS, STATUSES },
+    health: () => apiRequest('/health', { auth: false }),
+    auth: {
+      register: (data) => apiRequest('/auth/register', { method: 'POST', body: data, auth: false }),
+      login: (data) => apiRequest('/auth/login', { method: 'POST', body: data, auth: false }),
+      me: () => apiRequest('/auth/me'),
+    },
+    users: {
+      getProfile: () => apiRequest('/users/me'),
+      updateProfile: (data) => apiRequest('/users/me', { method: 'PUT', body: data }),
+    },
+    trips: {
+      list: () => apiRequest('/trips'),
+      get: (id) => apiRequest('/trips/' + encodeURIComponent(id)),
+      create: (trip) => apiRequest('/trips', { method: 'POST', body: trip }),
+      update: (id, data) => apiRequest('/trips/' + encodeURIComponent(id), { method: 'PUT', body: data }),
+      remove: (id) => apiRequest('/trips/' + encodeURIComponent(id), { method: 'DELETE' }),
+    },
+    itineraries: {
+      generate: (request) => apiRequest('/itineraries/generate', { method: 'POST', body: request, timeout: LLM_TIMEOUT_MS }),
+      alternatives: (payload) => apiRequest('/itineraries/alternatives', { method: 'POST', body: payload, timeout: LLM_TIMEOUT_MS }),
+    },
+    storageKeys: { TOKEN_KEY, USER_KEY },
+  };
+
+  global.API = API;
+})(window);

@@ -1,0 +1,139 @@
+(function () {
+  'use strict';
+
+  const user = Auth.requireAuth();
+  if (!user) return;
+
+  function todayIso() {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+
+  function dayDiff(start, end) {
+    return Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('trip-form');
+    const f = {
+      destination: document.getElementById('destination'),
+      start_date: document.getElementById('start_date'),
+      end_date: document.getElementById('end_date'),
+      travelers_count: document.getElementById('travelers_count'),
+      budget_total: document.getElementById('budget_total'),
+      currency: document.getElementById('currency'),
+      notes: document.getElementById('notes'),
+    };
+    const durationEl = document.getElementById('duration');
+    const notesCount = document.getElementById('notes-count');
+    const submit = document.getElementById('submit-btn');
+    const overlay = document.getElementById('loading-overlay');
+
+    // Interests chips
+    const interestsBox = document.getElementById('interests');
+    API.constants.INTERESTS.forEach((key) => {
+      const label = document.createElement('label');
+      label.className = 'chip';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.name = 'interests';
+      input.value = key;
+      const span = document.createElement('span');
+      span.textContent = Auth.INTEREST_LABELS[key];
+      label.append(input, span);
+      interestsBox.appendChild(label);
+    });
+
+    // Defaults from the user's profile
+    if (user.default_currency) f.currency.value = user.default_currency;
+    (user.default_interests || []).forEach((key) => {
+      const box = interestsBox.querySelector('input[value="' + key + '"]');
+      if (box) box.checked = true;
+    });
+
+    const today = todayIso();
+    f.start_date.min = today;
+    f.end_date.min = today;
+
+    function updateDuration() {
+      const s = f.start_date.value;
+      const e = f.end_date.value;
+      if (s) f.end_date.min = s;
+      if (s && e) {
+        const days = dayDiff(s, e) + 1;
+        durationEl.textContent = days > 0 ? days + (days === 1 ? ' day' : ' days') : 'Invalid dates';
+      } else {
+        durationEl.textContent = '—';
+      }
+    }
+    f.start_date.addEventListener('change', () => {
+      if (f.start_date.value && (!f.end_date.value || f.end_date.value < f.start_date.value)) {
+        f.end_date.value = f.start_date.value;
+      }
+      updateDuration();
+    });
+    f.end_date.addEventListener('change', updateDuration);
+    f.notes.addEventListener('input', () => (notesCount.textContent = f.notes.value.length));
+
+    function setError(name, message) {
+      const el = document.getElementById(name + '-error');
+      if (el) el.textContent = message;
+      if (f[name]) f[name].classList.toggle('is-invalid', !!message);
+    }
+
+    function validate() {
+      const errors = {};
+      const dest = f.destination.value.trim();
+      if (dest.length < 2) errors.destination = 'Enter a destination (at least 2 characters).';
+      if (!f.start_date.value) errors.start_date = 'Choose a start date.';
+      else if (f.start_date.value < today) errors.start_date = 'Start date cannot be in the past.';
+      if (!f.end_date.value) errors.end_date = 'Choose an end date.';
+      else if (f.start_date.value && f.end_date.value < f.start_date.value) errors.end_date = 'End date must be after the start date.';
+      else if (f.start_date.value && dayDiff(f.start_date.value, f.end_date.value) + 1 > 30) errors.end_date = 'Trips can be at most 30 days.';
+      const travelers = Number(f.travelers_count.value);
+      if (!Number.isInteger(travelers) || travelers < 1 || travelers > 30) errors.travelers_count = 'Travelers must be between 1 and 30.';
+      const budget = Number(f.budget_total.value);
+      if (!(budget > 0)) errors.budget_total = 'Enter a budget greater than 0.';
+
+      ['destination', 'start_date', 'end_date', 'travelers_count', 'budget_total'].forEach((k) => setError(k, errors[k] || ''));
+      const first = Object.keys(errors)[0];
+      if (first) f[first].focus();
+      return !first;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      Auth.clearAlert('alert');
+      if (!validate()) return;
+
+      const request = {
+        destination: f.destination.value.trim(),
+        start_date: f.start_date.value,
+        end_date: f.end_date.value,
+        travelers_count: Number(f.travelers_count.value),
+        budget_total: Number(f.budget_total.value),
+        currency: f.currency.value,
+        pace: form.querySelector('input[name="pace"]:checked').value,
+        interests: Array.from(form.querySelectorAll('input[name="interests"]:checked')).map((i) => i.value),
+        notes: f.notes.value.trim(),
+      };
+
+      Auth.setLoading(submit, true, 'Generating...');
+      overlay.classList.add('is-visible');
+      try {
+        const generated = await API.itineraries.generate(request);
+        const saved = await API.trips.create(generated);
+        location.href = 'itinerary.html?id=' + encodeURIComponent(saved.id);
+      } catch (err) {
+        overlay.classList.remove('is-visible');
+        Auth.setLoading(submit, false);
+        if (err.errors && err.errors.length) {
+          err.errors.forEach((fe) => setError(fe.field, fe.message));
+        }
+        Auth.showAlert('alert', Auth.handleError(err), 'error');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      Auth.renderNavbarAuth();
+    });
+  });
+})();
