@@ -8,9 +8,12 @@ from app.schemas.trip import (
     TripRead,
     TripSummaryRead,
 )
-from app.schemas.user import UserRead
+from app.schemas.user import AuthResponse, LoginRequest, RegisterRequest, UserRead
 
 __all__ = [
+    "AuthResponse",
+    "LoginRequest",
+    "RegisterRequest",
     "UserRead",
     "ActivityRead",
     "ItineraryDayRead",

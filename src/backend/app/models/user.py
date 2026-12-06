@@ -25,7 +25,6 @@ class User(Base):
             f"default_currency IN ({sql_in_list(CURRENCIES)})",
             name="chk_users_default_currency",
         ),
-        Index("idx_users_email_lower", func.lower("email"), unique=True),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -54,3 +53,6 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+
+
+Index("idx_users_email_lower", func.lower(User.email), unique=True)
