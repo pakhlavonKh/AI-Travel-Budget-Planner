@@ -8,8 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
+from app.api.routes.trips import router as trips_router
 from app.api.routes.users import router as users_router
 from app.core.config import settings
+from app.core.exceptions import FieldValidationError
 
 
 def _format_validation_field(loc: tuple[object, ...]) -> str:
@@ -52,6 +54,18 @@ def create_app() -> FastAPI:
             content={"detail": "Validation failed", "errors": errors},
         )
 
+    @application.exception_handler(FieldValidationError)
+    async def field_validation_exception_handler(
+        _request: Request, exc: FieldValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "detail": "Validation failed",
+                "errors": [{"field": exc.field, "message": exc.message}],
+            },
+        )
+
     @application.get(f"{settings.API_PREFIX}/health", tags=["health"])
     def health_check() -> dict[str, str]:
         """Return basic API health status."""
@@ -59,6 +73,7 @@ def create_app() -> FastAPI:
 
     application.include_router(auth_router, prefix=settings.API_PREFIX)
     application.include_router(users_router, prefix=settings.API_PREFIX)
+    application.include_router(trips_router, prefix=settings.API_PREFIX)
 
     return application
 
