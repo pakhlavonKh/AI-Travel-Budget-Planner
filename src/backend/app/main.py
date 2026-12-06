@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
+from app.api.routes.users import router as users_router
 from app.core.config import settings
 
 
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     application.include_router(auth_router, prefix=settings.API_PREFIX)
+    application.include_router(users_router, prefix=settings.API_PREFIX)
 
     return application
 
