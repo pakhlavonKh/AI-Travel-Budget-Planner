@@ -1,0 +1,1093 @@
+{
+  "version": "1.0",
+  "base_currency": "USD",
+  "rate_unit": "USD_per_person_per_day",
+  "categories": [
+    "Accommodation",
+    "Food",
+    "Transportation",
+    "Attractions & Activities",
+    "Miscellaneous"
+  ],
+  "exchange_rates_from_usd": {
+    "USD": 1.0,
+    "EUR": 0.92,
+    "GBP": 0.79,
+    "TRY": 34.0,
+    "JPY": 150.0
+  },
+  "exchange_rate_timestamp": "2026-12-06T00:00:00Z",
+  "tier_multipliers": {
+    "low": 0.65,
+    "medium": 1.0,
+    "high": 1.65
+  },
+  "pace_multipliers": {
+    "relaxed": 0.85,
+    "balanced": 1.0,
+    "fast": 1.2
+  },
+  "estimate_disclosures": {
+    "is_estimate": true,
+    "includes_flights": false,
+    "includes_accommodation": true,
+    "notes": "Estimates exclude international flights and travel insurance."
+  },
+  "global_fallback": {
+    "id": "global_fallback",
+    "name": "Global Default",
+    "region": "Global",
+    "currency_notes": "Default global baseline in USD converted to trip currency when no destination or regional match is found. Excludes international flights.",
+    "tiers": {
+      "low": {
+        "Accommodation": 45.0,
+        "Food": 25.0,
+        "Transportation": 8.0,
+        "Attractions & Activities": 15.0,
+        "Miscellaneous": 8.0
+      },
+      "medium": {
+        "Accommodation": 85.0,
+        "Food": 45.0,
+        "Transportation": 15.0,
+        "Attractions & Activities": 30.0,
+        "Miscellaneous": 14.0
+      },
+      "high": {
+        "Accommodation": 165.0,
+        "Food": 85.0,
+        "Transportation": 32.0,
+        "Attractions & Activities": 55.0,
+        "Miscellaneous": 26.0
+      }
+    }
+  },
+  "regional_fallbacks": {
+    "Europe": {
+      "currency_notes": "European regional average; Eurozone cities typically transact in EUR, UK in GBP, and non-Euro countries in local currency.",
+      "tiers": {
+        "low": {
+          "Accommodation": 52.0,
+          "Food": 32.0,
+          "Transportation": 9.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 9.0
+        },
+        "medium": {
+          "Accommodation": 95.0,
+          "Food": 58.0,
+          "Transportation": 16.0,
+          "Attractions & Activities": 36.0,
+          "Miscellaneous": 16.0
+        },
+        "high": {
+          "Accommodation": 180.0,
+          "Food": 105.0,
+          "Transportation": 34.0,
+          "Attractions & Activities": 68.0,
+          "Miscellaneous": 28.0
+        }
+      }
+    },
+    "North America": {
+      "currency_notes": "North American average; listed rates reflect hotel taxes and typical dining gratuities (15-20%).",
+      "tiers": {
+        "low": {
+          "Accommodation": 65.0,
+          "Food": 35.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 20.0,
+          "Miscellaneous": 10.0
+        },
+        "medium": {
+          "Accommodation": 120.0,
+          "Food": 65.0,
+          "Transportation": 20.0,
+          "Attractions & Activities": 42.0,
+          "Miscellaneous": 18.0
+        },
+        "high": {
+          "Accommodation": 225.0,
+          "Food": 120.0,
+          "Transportation": 40.0,
+          "Attractions & Activities": 78.0,
+          "Miscellaneous": 32.0
+        }
+      }
+    },
+    "East Asia": {
+      "currency_notes": "East Asian urban baseline; public rail and subway networks keep local transit affordable.",
+      "tiers": {
+        "low": {
+          "Accommodation": 42.0,
+          "Food": 24.0,
+          "Transportation": 8.0,
+          "Attractions & Activities": 16.0,
+          "Miscellaneous": 8.0
+        },
+        "medium": {
+          "Accommodation": 88.0,
+          "Food": 48.0,
+          "Transportation": 14.0,
+          "Attractions & Activities": 34.0,
+          "Miscellaneous": 14.0
+        },
+        "high": {
+          "Accommodation": 175.0,
+          "Food": 95.0,
+          "Transportation": 30.0,
+          "Attractions & Activities": 65.0,
+          "Miscellaneous": 26.0
+        }
+      }
+    },
+    "Southeast Asia": {
+      "currency_notes": "Southeast Asian baseline; street food and local transit keep daily costs significantly lower than Western destinations.",
+      "tiers": {
+        "low": {
+          "Accommodation": 24.0,
+          "Food": 14.0,
+          "Transportation": 5.0,
+          "Attractions & Activities": 10.0,
+          "Miscellaneous": 5.0
+        },
+        "medium": {
+          "Accommodation": 55.0,
+          "Food": 28.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 22.0,
+          "Miscellaneous": 9.0
+        },
+        "high": {
+          "Accommodation": 125.0,
+          "Food": 62.0,
+          "Transportation": 22.0,
+          "Attractions & Activities": 45.0,
+          "Miscellaneous": 18.0
+        }
+      }
+    },
+    "Middle East & Türkiye": {
+      "currency_notes": "Regional average across Türkiye and Gulf hubs; high variance between value-oriented Turkish cities and luxury Gulf destinations.",
+      "tiers": {
+        "low": {
+          "Accommodation": 35.0,
+          "Food": 20.0,
+          "Transportation": 6.0,
+          "Attractions & Activities": 14.0,
+          "Miscellaneous": 6.0
+        },
+        "medium": {
+          "Accommodation": 75.0,
+          "Food": 40.0,
+          "Transportation": 12.0,
+          "Attractions & Activities": 28.0,
+          "Miscellaneous": 12.0
+        },
+        "high": {
+          "Accommodation": 165.0,
+          "Food": 85.0,
+          "Transportation": 28.0,
+          "Attractions & Activities": 58.0,
+          "Miscellaneous": 24.0
+        }
+      }
+    },
+    "Latin America": {
+      "currency_notes": "Latin American urban baseline; cash and local cards are commonly used at markets and neighborhood eateries.",
+      "tiers": {
+        "low": {
+          "Accommodation": 28.0,
+          "Food": 16.0,
+          "Transportation": 5.0,
+          "Attractions & Activities": 12.0,
+          "Miscellaneous": 5.0
+        },
+        "medium": {
+          "Accommodation": 62.0,
+          "Food": 32.0,
+          "Transportation": 11.0,
+          "Attractions & Activities": 24.0,
+          "Miscellaneous": 10.0
+        },
+        "high": {
+          "Accommodation": 135.0,
+          "Food": 68.0,
+          "Transportation": 24.0,
+          "Attractions & Activities": 48.0,
+          "Miscellaneous": 19.0
+        }
+      }
+    },
+    "Africa": {
+      "currency_notes": "African major-city baseline; guided tours and inter-site transfers often make up a larger share than public transit.",
+      "tiers": {
+        "low": {
+          "Accommodation": 26.0,
+          "Food": 15.0,
+          "Transportation": 6.0,
+          "Attractions & Activities": 14.0,
+          "Miscellaneous": 5.0
+        },
+        "medium": {
+          "Accommodation": 58.0,
+          "Food": 30.0,
+          "Transportation": 12.0,
+          "Attractions & Activities": 26.0,
+          "Miscellaneous": 10.0
+        },
+        "high": {
+          "Accommodation": 130.0,
+          "Food": 64.0,
+          "Transportation": 26.0,
+          "Attractions & Activities": 52.0,
+          "Miscellaneous": 20.0
+        }
+      }
+    },
+    "Oceania": {
+      "currency_notes": "Oceania urban baseline; dining and lodging prices are comparable to North America and Western Europe.",
+      "tiers": {
+        "low": {
+          "Accommodation": 58.0,
+          "Food": 32.0,
+          "Transportation": 9.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 9.0
+        },
+        "medium": {
+          "Accommodation": 110.0,
+          "Food": 60.0,
+          "Transportation": 18.0,
+          "Attractions & Activities": 38.0,
+          "Miscellaneous": 16.0
+        },
+        "high": {
+          "Accommodation": 205.0,
+          "Food": 110.0,
+          "Transportation": 35.0,
+          "Attractions & Activities": 70.0,
+          "Miscellaneous": 28.0
+        }
+      }
+    }
+  },
+  "destinations": [
+    {
+      "id": "rome",
+      "name": "Rome",
+      "country": "Italy",
+      "region": "Europe",
+      "aliases": ["rome", "roma", "rome, italy"],
+      "local_currency": "EUR",
+      "supported_currency": "EUR",
+      "cost_tier": "moderate",
+      "currency_notes": "Prices in EUR; Rome applies a nightly municipal tourist tax per guest at lodging check-in. Free historic churches and piazzas offset paid museum entry.",
+      "tiers": {
+        "low": {
+          "Accommodation": 55.0,
+          "Food": 34.0,
+          "Transportation": 8.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 9.0
+        },
+        "medium": {
+          "Accommodation": 98.0,
+          "Food": 62.0,
+          "Transportation": 15.0,
+          "Attractions & Activities": 42.0,
+          "Miscellaneous": 16.0
+        },
+        "high": {
+          "Accommodation": 190.0,
+          "Food": 115.0,
+          "Transportation": 32.0,
+          "Attractions & Activities": 78.0,
+          "Miscellaneous": 30.0
+        }
+      }
+    },
+    {
+      "id": "paris",
+      "name": "Paris",
+      "country": "France",
+      "region": "Europe",
+      "aliases": ["paris", "paris, france"],
+      "local_currency": "EUR",
+      "supported_currency": "EUR",
+      "cost_tier": "expensive",
+      "currency_notes": "Prices in EUR; Metro passes keep local transit modest, while central hotels and museum tickets represent major daily costs.",
+      "tiers": {
+        "low": {
+          "Accommodation": 68.0,
+          "Food": 38.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 22.0,
+          "Miscellaneous": 10.0
+        },
+        "medium": {
+          "Accommodation": 125.0,
+          "Food": 70.0,
+          "Transportation": 18.0,
+          "Attractions & Activities": 46.0,
+          "Miscellaneous": 18.0
+        },
+        "high": {
+          "Accommodation": 240.0,
+          "Food": 135.0,
+          "Transportation": 38.0,
+          "Attractions & Activities": 85.0,
+          "Miscellaneous": 34.0
+        }
+      }
+    },
+    {
+      "id": "london",
+      "name": "London",
+      "country": "United Kingdom",
+      "region": "Europe",
+      "aliases": ["london", "london, uk", "london, united kingdom"],
+      "local_currency": "GBP",
+      "supported_currency": "GBP",
+      "cost_tier": "expensive",
+      "currency_notes": "Prices in GBP; many major national museums offer free permanent gallery entry, while lodging and Tube fares are relatively high.",
+      "tiers": {
+        "low": {
+          "Accommodation": 70.0,
+          "Food": 36.0,
+          "Transportation": 12.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 10.0
+        },
+        "medium": {
+          "Accommodation": 130.0,
+          "Food": 68.0,
+          "Transportation": 20.0,
+          "Attractions & Activities": 40.0,
+          "Miscellaneous": 18.0
+        },
+        "high": {
+          "Accommodation": 250.0,
+          "Food": 130.0,
+          "Transportation": 40.0,
+          "Attractions & Activities": 82.0,
+          "Miscellaneous": 35.0
+        }
+      }
+    },
+    {
+      "id": "barcelona",
+      "name": "Barcelona",
+      "country": "Spain",
+      "region": "Europe",
+      "aliases": ["barcelona", "barcelona, spain"],
+      "local_currency": "EUR",
+      "supported_currency": "EUR",
+      "cost_tier": "moderate",
+      "currency_notes": "Prices in EUR; tapas dining and metro multi-ride cards offer good value, though landmark entries benefit from advance booking.",
+      "tiers": {
+        "low": {
+          "Accommodation": 52.0,
+          "Food": 30.0,
+          "Transportation": 8.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 8.0
+        },
+        "medium": {
+          "Accommodation": 96.0,
+          "Food": 56.0,
+          "Transportation": 14.0,
+          "Attractions & Activities": 38.0,
+          "Miscellaneous": 15.0
+        },
+        "high": {
+          "Accommodation": 185.0,
+          "Food": 105.0,
+          "Transportation": 30.0,
+          "Attractions & Activities": 72.0,
+          "Miscellaneous": 28.0
+        }
+      }
+    },
+    {
+      "id": "amsterdam",
+      "name": "Amsterdam",
+      "country": "Netherlands",
+      "region": "Europe",
+      "aliases": ["amsterdam", "amsterdam, netherlands"],
+      "local_currency": "EUR",
+      "supported_currency": "EUR",
+      "cost_tier": "expensive",
+      "currency_notes": "Prices in EUR; central canal-ring hotels carry higher seasonal rates, while cycling and walking keep transit costs low.",
+      "tiers": {
+        "low": {
+          "Accommodation": 64.0,
+          "Food": 34.0,
+          "Transportation": 9.0,
+          "Attractions & Activities": 20.0,
+          "Miscellaneous": 9.0
+        },
+        "medium": {
+          "Accommodation": 122.0,
+          "Food": 64.0,
+          "Transportation": 16.0,
+          "Attractions & Activities": 42.0,
+          "Miscellaneous": 17.0
+        },
+        "high": {
+          "Accommodation": 230.0,
+          "Food": 120.0,
+          "Transportation": 34.0,
+          "Attractions & Activities": 78.0,
+          "Miscellaneous": 31.0
+        }
+      }
+    },
+    {
+      "id": "athens",
+      "name": "Athens",
+      "country": "Greece",
+      "region": "Europe",
+      "aliases": ["athens", "athens, greece"],
+      "local_currency": "EUR",
+      "supported_currency": "EUR",
+      "cost_tier": "budget",
+      "currency_notes": "Prices in EUR; tavernas and combined archaeological passes offer strong value outside peak summer island transfers.",
+      "tiers": {
+        "low": {
+          "Accommodation": 40.0,
+          "Food": 24.0,
+          "Transportation": 6.0,
+          "Attractions & Activities": 15.0,
+          "Miscellaneous": 7.0
+        },
+        "medium": {
+          "Accommodation": 78.0,
+          "Food": 44.0,
+          "Transportation": 12.0,
+          "Attractions & Activities": 30.0,
+          "Miscellaneous": 12.0
+        },
+        "high": {
+          "Accommodation": 150.0,
+          "Food": 85.0,
+          "Transportation": 26.0,
+          "Attractions & Activities": 58.0,
+          "Miscellaneous": 22.0
+        }
+      }
+    },
+    {
+      "id": "lisbon",
+      "name": "Lisbon",
+      "country": "Portugal",
+      "region": "Europe",
+      "aliases": ["lisbon", "lisboa", "lisbon, portugal"],
+      "local_currency": "EUR",
+      "supported_currency": "EUR",
+      "cost_tier": "moderate",
+      "currency_notes": "Prices in EUR; trams, metro cards, and neighborhood pastelarias make daily dining and transit relatively affordable.",
+      "tiers": {
+        "low": {
+          "Accommodation": 46.0,
+          "Food": 26.0,
+          "Transportation": 7.0,
+          "Attractions & Activities": 15.0,
+          "Miscellaneous": 7.0
+        },
+        "medium": {
+          "Accommodation": 88.0,
+          "Food": 48.0,
+          "Transportation": 13.0,
+          "Attractions & Activities": 32.0,
+          "Miscellaneous": 13.0
+        },
+        "high": {
+          "Accommodation": 170.0,
+          "Food": 92.0,
+          "Transportation": 28.0,
+          "Attractions & Activities": 62.0,
+          "Miscellaneous": 24.0
+        }
+      }
+    },
+    {
+      "id": "prague",
+      "name": "Prague",
+      "country": "Czech Republic",
+      "region": "Europe",
+      "aliases": ["prague", "praha", "prague, czech republic"],
+      "local_currency": "CZK",
+      "supported_currency": "EUR",
+      "cost_tier": "budget",
+      "currency_notes": "Local currency is Czech Koruna (CZK), shown here via USD/EUR baseline equivalents; public trams and dining outside Old Town Square are very affordable.",
+      "tiers": {
+        "low": {
+          "Accommodation": 36.0,
+          "Food": 22.0,
+          "Transportation": 6.0,
+          "Attractions & Activities": 14.0,
+          "Miscellaneous": 6.0
+        },
+        "medium": {
+          "Accommodation": 74.0,
+          "Food": 42.0,
+          "Transportation": 11.0,
+          "Attractions & Activities": 28.0,
+          "Miscellaneous": 11.0
+        },
+        "high": {
+          "Accommodation": 145.0,
+          "Food": 82.0,
+          "Transportation": 24.0,
+          "Attractions & Activities": 55.0,
+          "Miscellaneous": 21.0
+        }
+      }
+    },
+    {
+      "id": "istanbul",
+      "name": "Istanbul",
+      "country": "Türkiye",
+      "region": "Middle East & Türkiye",
+      "aliases": ["istanbul", "istanbul, turkey", "istanbul, türkiye", "istanbul, turkiye"],
+      "local_currency": "TRY",
+      "supported_currency": "TRY",
+      "cost_tier": "budget",
+      "currency_notes": "Prices in Turkish Lira (TRY); Istanbulkart public transit and Bosphorus ferries are inexpensive, while major heritage museum tickets are indexed to EUR.",
+      "tiers": {
+        "low": {
+          "Accommodation": 34.0,
+          "Food": 18.0,
+          "Transportation": 5.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 6.0
+        },
+        "medium": {
+          "Accommodation": 72.0,
+          "Food": 36.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 38.0,
+          "Miscellaneous": 12.0
+        },
+        "high": {
+          "Accommodation": 155.0,
+          "Food": 78.0,
+          "Transportation": 24.0,
+          "Attractions & Activities": 68.0,
+          "Miscellaneous": 22.0
+        }
+      }
+    },
+    {
+      "id": "antalya",
+      "name": "Antalya",
+      "country": "Türkiye",
+      "region": "Middle East & Türkiye",
+      "aliases": ["antalya", "antalya, turkey", "antalya, türkiye", "antalya, turkiye"],
+      "local_currency": "TRY",
+      "supported_currency": "TRY",
+      "cost_tier": "budget",
+      "currency_notes": "Prices in Turkish Lira (TRY); coastal beaches and Old Town walks are free, with higher hotel rates during summer peak season.",
+      "tiers": {
+        "low": {
+          "Accommodation": 30.0,
+          "Food": 16.0,
+          "Transportation": 5.0,
+          "Attractions & Activities": 12.0,
+          "Miscellaneous": 5.0
+        },
+        "medium": {
+          "Accommodation": 65.0,
+          "Food": 32.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 26.0,
+          "Miscellaneous": 10.0
+        },
+        "high": {
+          "Accommodation": 145.0,
+          "Food": 70.0,
+          "Transportation": 22.0,
+          "Attractions & Activities": 52.0,
+          "Miscellaneous": 19.0
+        }
+      }
+    },
+    {
+      "id": "dubai",
+      "name": "Dubai",
+      "country": "United Arab Emirates",
+      "region": "Middle East & Türkiye",
+      "aliases": ["dubai", "dubai, uae", "dubai, united arab emirates"],
+      "local_currency": "AED",
+      "supported_currency": "USD",
+      "cost_tier": "expensive",
+      "currency_notes": "Local currency is UAE Dirham (AED, pegged to USD); Metro fares are modest, while observation decks, desert safaris, and resort hotels vary widely by season.",
+      "tiers": {
+        "low": {
+          "Accommodation": 55.0,
+          "Food": 28.0,
+          "Transportation": 9.0,
+          "Attractions & Activities": 22.0,
+          "Miscellaneous": 10.0
+        },
+        "medium": {
+          "Accommodation": 115.0,
+          "Food": 58.0,
+          "Transportation": 18.0,
+          "Attractions & Activities": 48.0,
+          "Miscellaneous": 18.0
+        },
+        "high": {
+          "Accommodation": 245.0,
+          "Food": 120.0,
+          "Transportation": 38.0,
+          "Attractions & Activities": 95.0,
+          "Miscellaneous": 34.0
+        }
+      }
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo",
+      "country": "Japan",
+      "region": "East Asia",
+      "aliases": ["tokyo", "tokyo, japan"],
+      "local_currency": "JPY",
+      "supported_currency": "JPY",
+      "cost_tier": "moderate",
+      "currency_notes": "Prices in Japanese Yen (JPY, 0 decimal places); casual ramen/izakaya meals and IC transit cards keep everyday costs predictable.",
+      "tiers": {
+        "low": {
+          "Accommodation": 48.0,
+          "Food": 26.0,
+          "Transportation": 9.0,
+          "Attractions & Activities": 16.0,
+          "Miscellaneous": 8.0
+        },
+        "medium": {
+          "Accommodation": 98.0,
+          "Food": 52.0,
+          "Transportation": 16.0,
+          "Attractions & Activities": 36.0,
+          "Miscellaneous": 15.0
+        },
+        "high": {
+          "Accommodation": 195.0,
+          "Food": 108.0,
+          "Transportation": 34.0,
+          "Attractions & Activities": 72.0,
+          "Miscellaneous": 28.0
+        }
+      }
+    },
+    {
+      "id": "kyoto",
+      "name": "Kyoto",
+      "country": "Japan",
+      "region": "East Asia",
+      "aliases": ["kyoto", "kyoto, japan"],
+      "local_currency": "JPY",
+      "supported_currency": "JPY",
+      "cost_tier": "moderate",
+      "currency_notes": "Prices in Japanese Yen (JPY); many temples charge modest entry fees while public shrines and scenic walks are free.",
+      "tiers": {
+        "low": {
+          "Accommodation": 44.0,
+          "Food": 24.0,
+          "Transportation": 8.0,
+          "Attractions & Activities": 15.0,
+          "Miscellaneous": 7.0
+        },
+        "medium": {
+          "Accommodation": 90.0,
+          "Food": 48.0,
+          "Transportation": 14.0,
+          "Attractions & Activities": 32.0,
+          "Miscellaneous": 14.0
+        },
+        "high": {
+          "Accommodation": 185.0,
+          "Food": 98.0,
+          "Transportation": 30.0,
+          "Attractions & Activities": 64.0,
+          "Miscellaneous": 25.0
+        }
+      }
+    },
+    {
+      "id": "seoul",
+      "name": "Seoul",
+      "country": "South Korea",
+      "region": "East Asia",
+      "aliases": ["seoul", "seoul, south korea", "seoul, korea"],
+      "local_currency": "KRW",
+      "supported_currency": "USD",
+      "cost_tier": "moderate",
+      "currency_notes": "Local currency is South Korean Won (KRW); T-money subway/bus rides and royal palace entries are very economical.",
+      "tiers": {
+        "low": {
+          "Accommodation": 40.0,
+          "Food": 22.0,
+          "Transportation": 7.0,
+          "Attractions & Activities": 14.0,
+          "Miscellaneous": 7.0
+        },
+        "medium": {
+          "Accommodation": 82.0,
+          "Food": 44.0,
+          "Transportation": 12.0,
+          "Attractions & Activities": 30.0,
+          "Miscellaneous": 13.0
+        },
+        "high": {
+          "Accommodation": 165.0,
+          "Food": 88.0,
+          "Transportation": 26.0,
+          "Attractions & Activities": 58.0,
+          "Miscellaneous": 23.0
+        }
+      }
+    },
+    {
+      "id": "bangkok",
+      "name": "Bangkok",
+      "country": "Thailand",
+      "region": "Southeast Asia",
+      "aliases": ["bangkok", "bangkok, thailand"],
+      "local_currency": "THB",
+      "supported_currency": "USD",
+      "cost_tier": "budget",
+      "currency_notes": "Local currency is Thai Baht (THB); street markets, BTS Skytrain, and river ferries keep daily spending low while hotel quality spans all tiers.",
+      "tiers": {
+        "low": {
+          "Accommodation": 22.0,
+          "Food": 12.0,
+          "Transportation": 5.0,
+          "Attractions & Activities": 10.0,
+          "Miscellaneous": 5.0
+        },
+        "medium": {
+          "Accommodation": 52.0,
+          "Food": 26.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 22.0,
+          "Miscellaneous": 9.0
+        },
+        "high": {
+          "Accommodation": 120.0,
+          "Food": 58.0,
+          "Transportation": 22.0,
+          "Attractions & Activities": 45.0,
+          "Miscellaneous": 18.0
+        }
+      }
+    },
+    {
+      "id": "singapore",
+      "name": "Singapore",
+      "country": "Singapore",
+      "region": "Southeast Asia",
+      "aliases": ["singapore"],
+      "local_currency": "SGD",
+      "supported_currency": "USD",
+      "cost_tier": "expensive",
+      "currency_notes": "Local currency is Singapore Dollar (SGD); hawker centres offer inexpensive meals, whereas hotels and ticketed attractions are priced at global city levels.",
+      "tiers": {
+        "low": {
+          "Accommodation": 58.0,
+          "Food": 22.0,
+          "Transportation": 7.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 8.0
+        },
+        "medium": {
+          "Accommodation": 115.0,
+          "Food": 48.0,
+          "Transportation": 14.0,
+          "Attractions & Activities": 40.0,
+          "Miscellaneous": 15.0
+        },
+        "high": {
+          "Accommodation": 225.0,
+          "Food": 98.0,
+          "Transportation": 28.0,
+          "Attractions & Activities": 75.0,
+          "Miscellaneous": 28.0
+        }
+      }
+    },
+    {
+      "id": "bali",
+      "name": "Bali",
+      "country": "Indonesia",
+      "region": "Southeast Asia",
+      "aliases": ["bali", "bali, indonesia", "ubud", "denpasar"],
+      "local_currency": "IDR",
+      "supported_currency": "USD",
+      "cost_tier": "budget",
+      "currency_notes": "Local currency is Indonesian Rupiah (IDR); private drivers for day trips replace mass rail transit across Ubud, beaches, and temples.",
+      "tiers": {
+        "low": {
+          "Accommodation": 24.0,
+          "Food": 14.0,
+          "Transportation": 7.0,
+          "Attractions & Activities": 10.0,
+          "Miscellaneous": 5.0
+        },
+        "medium": {
+          "Accommodation": 58.0,
+          "Food": 28.0,
+          "Transportation": 14.0,
+          "Attractions & Activities": 22.0,
+          "Miscellaneous": 9.0
+        },
+        "high": {
+          "Accommodation": 140.0,
+          "Food": 65.0,
+          "Transportation": 28.0,
+          "Attractions & Activities": 48.0,
+          "Miscellaneous": 19.0
+        }
+      }
+    },
+    {
+      "id": "new_york",
+      "name": "New York",
+      "country": "United States",
+      "region": "North America",
+      "aliases": ["new york", "new york city", "nyc", "new york, usa", "new york, us"],
+      "local_currency": "USD",
+      "supported_currency": "USD",
+      "cost_tier": "expensive",
+      "currency_notes": "Prices in USD; hotel taxes/resort fees and dining tips significantly affect lodging and food totals, while the Subway caps weekly rides.",
+      "tiers": {
+        "low": {
+          "Accommodation": 82.0,
+          "Food": 40.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 22.0,
+          "Miscellaneous": 12.0
+        },
+        "medium": {
+          "Accommodation": 150.0,
+          "Food": 75.0,
+          "Transportation": 20.0,
+          "Attractions & Activities": 48.0,
+          "Miscellaneous": 21.0
+        },
+        "high": {
+          "Accommodation": 285.0,
+          "Food": 145.0,
+          "Transportation": 44.0,
+          "Attractions & Activities": 92.0,
+          "Miscellaneous": 38.0
+        }
+      }
+    },
+    {
+      "id": "san_francisco",
+      "name": "San Francisco",
+      "country": "United States",
+      "region": "North America",
+      "aliases": ["san francisco", "sf", "san francisco, usa", "san francisco, ca"],
+      "local_currency": "USD",
+      "supported_currency": "USD",
+      "cost_tier": "expensive",
+      "currency_notes": "Prices in USD; BART/Muni passes handle local transit, while coastal parks and bridges provide strong free sightseeing options.",
+      "tiers": {
+        "low": {
+          "Accommodation": 74.0,
+          "Food": 36.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 10.0
+        },
+        "medium": {
+          "Accommodation": 135.0,
+          "Food": 68.0,
+          "Transportation": 19.0,
+          "Attractions & Activities": 42.0,
+          "Miscellaneous": 18.0
+        },
+        "high": {
+          "Accommodation": 255.0,
+          "Food": 130.0,
+          "Transportation": 40.0,
+          "Attractions & Activities": 82.0,
+          "Miscellaneous": 34.0
+        }
+      }
+    },
+    {
+      "id": "toronto",
+      "name": "Toronto",
+      "country": "Canada",
+      "region": "North America",
+      "aliases": ["toronto", "toronto, canada"],
+      "local_currency": "CAD",
+      "supported_currency": "USD",
+      "cost_tier": "moderate",
+      "currency_notes": "Local currency is Canadian Dollar (CAD), converted via USD baselines; TTC day passes cover subway and streetcar routes.",
+      "tiers": {
+        "low": {
+          "Accommodation": 56.0,
+          "Food": 30.0,
+          "Transportation": 9.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 8.0
+        },
+        "medium": {
+          "Accommodation": 105.0,
+          "Food": 56.0,
+          "Transportation": 16.0,
+          "Attractions & Activities": 36.0,
+          "Miscellaneous": 15.0
+        },
+        "high": {
+          "Accommodation": 195.0,
+          "Food": 105.0,
+          "Transportation": 32.0,
+          "Attractions & Activities": 68.0,
+          "Miscellaneous": 27.0
+        }
+      }
+    },
+    {
+      "id": "mexico_city",
+      "name": "Mexico City",
+      "country": "Mexico",
+      "region": "Latin America",
+      "aliases": ["mexico city", "cdmx", "mexico city, mexico"],
+      "local_currency": "MXN",
+      "supported_currency": "USD",
+      "cost_tier": "budget",
+      "currency_notes": "Local currency is Mexican Peso (MXN); street tacos, Metro rides, and public museums are budget-friendly while Roma/Condesa dining scales higher.",
+      "tiers": {
+        "low": {
+          "Accommodation": 28.0,
+          "Food": 15.0,
+          "Transportation": 5.0,
+          "Attractions & Activities": 12.0,
+          "Miscellaneous": 5.0
+        },
+        "medium": {
+          "Accommodation": 64.0,
+          "Food": 34.0,
+          "Transportation": 11.0,
+          "Attractions & Activities": 24.0,
+          "Miscellaneous": 10.0
+        },
+        "high": {
+          "Accommodation": 140.0,
+          "Food": 72.0,
+          "Transportation": 24.0,
+          "Attractions & Activities": 50.0,
+          "Miscellaneous": 20.0
+        }
+      }
+    },
+    {
+      "id": "rio_de_janeiro",
+      "name": "Rio de Janeiro",
+      "country": "Brazil",
+      "region": "Latin America",
+      "aliases": ["rio de janeiro", "rio", "rio de janeiro, brazil"],
+      "local_currency": "BRL",
+      "supported_currency": "USD",
+      "cost_tier": "budget",
+      "currency_notes": "Local currency is Brazilian Real (BRL); beach days and neighborhood walks are free, while cable cars and Christ the Redeemer tickets add fixed fees.",
+      "tiers": {
+        "low": {
+          "Accommodation": 30.0,
+          "Food": 17.0,
+          "Transportation": 6.0,
+          "Attractions & Activities": 14.0,
+          "Miscellaneous": 6.0
+        },
+        "medium": {
+          "Accommodation": 66.0,
+          "Food": 35.0,
+          "Transportation": 12.0,
+          "Attractions & Activities": 28.0,
+          "Miscellaneous": 11.0
+        },
+        "high": {
+          "Accommodation": 145.0,
+          "Food": 74.0,
+          "Transportation": 26.0,
+          "Attractions & Activities": 54.0,
+          "Miscellaneous": 21.0
+        }
+      }
+    },
+    {
+      "id": "cairo",
+      "name": "Cairo",
+      "country": "Egypt",
+      "region": "Africa",
+      "aliases": ["cairo", "cairo, egypt", "giza"],
+      "local_currency": "EGP",
+      "supported_currency": "USD",
+      "cost_tier": "budget",
+      "currency_notes": "Local currency is Egyptian Pound (EGP); local meals and rideshares are inexpensive, while major archaeological sites charge foreign-visitor ticket rates.",
+      "tiers": {
+        "low": {
+          "Accommodation": 24.0,
+          "Food": 13.0,
+          "Transportation": 6.0,
+          "Attractions & Activities": 16.0,
+          "Miscellaneous": 5.0
+        },
+        "medium": {
+          "Accommodation": 55.0,
+          "Food": 26.0,
+          "Transportation": 12.0,
+          "Attractions & Activities": 30.0,
+          "Miscellaneous": 10.0
+        },
+        "high": {
+          "Accommodation": 130.0,
+          "Food": 60.0,
+          "Transportation": 25.0,
+          "Attractions & Activities": 58.0,
+          "Miscellaneous": 19.0
+        }
+      }
+    },
+    {
+      "id": "sydney",
+      "name": "Sydney",
+      "country": "Australia",
+      "region": "Oceania",
+      "aliases": ["sydney", "sydney, australia"],
+      "local_currency": "AUD",
+      "supported_currency": "USD",
+      "cost_tier": "expensive",
+      "currency_notes": "Local currency is Australian Dollar (AUD); Opal public ferries and coastal walks keep sightseeing affordable alongside higher downtown lodging costs.",
+      "tiers": {
+        "low": {
+          "Accommodation": 60.0,
+          "Food": 34.0,
+          "Transportation": 10.0,
+          "Attractions & Activities": 18.0,
+          "Miscellaneous": 9.0
+        },
+        "medium": {
+          "Accommodation": 115.0,
+          "Food": 62.0,
+          "Transportation": 18.0,
+          "Attractions & Activities": 40.0,
+          "Miscellaneous": 17.0
+        },
+        "high": {
+          "Accommodation": 215.0,
+          "Food": 115.0,
+          "Transportation": 36.0,
+          "Attractions & Activities": 75.0,
+          "Miscellaneous": 29.0
+        }
+      }
+    }
+  ]
+}

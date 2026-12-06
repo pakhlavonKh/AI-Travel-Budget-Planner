@@ -91,6 +91,9 @@ The sum of the five categories always equals the trip's `estimated_total`.
 │   ├── frontend/
 │   ├── backend/
 │   ├── database/
+│   │   ├── schema/
+│   │   ├── seed/
+│   │   └── manage.py
 │   └── tests/
 ├── .env.example
 ├── .gitignore
@@ -121,9 +124,31 @@ cp .env.example .env
 
 ### Database
 
+Ensure PostgreSQL 14+ is running locally and `.env` has your `DATABASE_URL` (see `.env.example`).
+
+**Bootstrap or update local database (idempotent):**
+
 ```bash
-createdb ai_travel_planner
+python src/database/manage.py init
 ```
+
+**Reset local database from scratch:**
+
+```bash
+python src/database/manage.py reset --yes
+```
+
+Available `src/database/manage.py` commands:
+
+| Command | Action |
+|---|---|
+| `init` | Create `ai_travel_planner` if missing, apply `src/database/schema/*.sql` and `src/database/migrations/*.sql` (tracked in `schema_migrations`), then run `src/database/seed/*.sql` |
+| `migrate` | Create database if missing and apply pending schema/migration files only |
+| `seed` | Run idempotent seed scripts in `src/database/seed/` |
+| `status` | Show applied/pending migrations and detected seed files |
+| `reset --yes` | Drop and recreate `ai_travel_planner`, then re-run `init` (add `--schema-only` to recreate `public` schema without `DROP DATABASE`) |
+
+Optional flags (before the subcommand): `--database-url <url>` (overrides `DATABASE_URL` in `.env`) and `--docker-container <name>` (runs `psql` via `docker exec` when Postgres runs in Docker).
 
 ### Backend
 
