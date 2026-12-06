@@ -1,0 +1,61 @@
+"""FastAPI application entrypoint for AI Travel Planner."""
+
+from __future__ import annotations
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.core.config import settings
+
+
+def _format_validation_field(loc: tuple[object, ...]) -> str:
+    """Extract a readable field name from a Pydantic validation error location tuple."""
+    parts = [str(part) for part in loc if part not in ("body", "query", "path")]
+    return ".".join(parts) if parts else "request"
+
+
+def create_app() -> FastAPI:
+    """Build and configure the FastAPI application instance."""
+    application = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        errors = [
+            {
+                "field": _format_validation_field(err.get("loc", ())),
+                "message": err.get("msg", "Invalid value"),
+            }
+            for err in exc.errors()
+        ]
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={"detail": "Validation failed", "errors": errors},
+        )
+
+    @application.get(f"{settings.API_PREFIX}/health", tags=["health"])
+    def health_check() -> dict[str, str]:
+        """Return basic API health status."""
+        return {"status": "ok"}
+
+    return application
+
+
+app = create_app()
