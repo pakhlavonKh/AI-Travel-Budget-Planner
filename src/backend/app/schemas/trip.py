@@ -285,7 +285,7 @@ class TripSummaryRead(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: int | None = None
     destination: str
     start_date: dt_date
     end_date: dt_date
@@ -305,8 +305,8 @@ class TripSummaryRead(BaseModel):
     parent_trip_id: int | None = None
     budget_breakdown: list[BudgetCategoryRead] = Field(default_factory=list)
     budget_metadata: BudgetMetadata = Field(default_factory=BudgetMetadata)
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     @field_validator("notes", mode="before")
     @classmethod

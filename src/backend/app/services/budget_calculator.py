@@ -38,6 +38,42 @@ class BudgetCalculationResult:
     metadata: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class BudgetStatus:
+    """Budget totals and variance derived from an authoritative estimate."""
+
+    budget_total: Decimal
+    estimated_total: Decimal
+    remaining_budget: Decimal
+    over_budget: bool
+    consumption_percentage: Decimal
+
+
+def compute_budget_status(
+    budget_total: Decimal | int | float | str,
+    estimated_total: Decimal | int | float | str,
+    currency: str,
+) -> BudgetStatus:
+    """Return consistent budget variance values with currency-aware rounding."""
+    budget = quantize_money(Decimal(str(budget_total)), currency)
+    estimate = quantize_money(Decimal(str(estimated_total)), currency)
+    remaining = quantize_money(budget - estimate, currency)
+    percentage = (
+        (estimate / budget * Decimal("100")).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+        if budget > 0
+        else Decimal("0")
+    )
+    return BudgetStatus(
+        budget_total=budget,
+        estimated_total=estimate,
+        remaining_budget=remaining,
+        over_budget=estimate > budget,
+        consumption_percentage=percentage,
+    )
+
+
 @lru_cache(maxsize=1)
 def load_destination_costs() -> dict[str, Any]:
     """Load destination baseline cost profiles from Stage 2 seed data."""
