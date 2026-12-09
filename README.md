@@ -171,6 +171,11 @@ python -m http.server 5500 --directory src/frontend
 
 Then open <http://127.0.0.1:5500/>.
 
+The frontend uses FastAPI by default. To opt into the browser-only `MockStorage`
+for local development, open a page with `?mock=1`; use `?mock=0` to disable it
+for the current tab session. Itinerary generation and lower-cost alternatives
+allow up to 60 seconds for the LLM response.
+
 ### Tests
 
 ```bash

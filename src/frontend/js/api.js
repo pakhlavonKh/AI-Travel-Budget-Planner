@@ -1,9 +1,8 @@
 /**
  * Centralized HTTP client for the AI Travel Planner backend.
  *
- * Follows docs/api-contract.md. While the FastAPI backend is under development,
- * requests fall back to an in-browser MockStorage implementation when the backend
- * is unreachable (network error only — real HTTP errors are always surfaced).
+ * Follows docs/api-contract.md. FastAPI is the default; append `?mock=1` to opt
+ * into the in-browser MockStorage for local development.
  */
 (function (global) {
   'use strict';
@@ -11,11 +10,14 @@
   const API_BASE_URL = 'http://127.0.0.1:8000/api';
   const DEFAULT_TIMEOUT_MS = 15000;
   const LLM_TIMEOUT_MS = 60000;
-  const USE_MOCK_FALLBACK = true;
 
   const TOKEN_KEY = 'atp_token';
   const USER_KEY = 'atp_user';
-  const MOCK_MODE_KEY = 'atp_mock_mode';
+  const MOCK_MODE_KEY = 'atp_mock_mode_opt_in';
+  const mockModeParam = new URLSearchParams(global.location.search).get('mock');
+  if (mockModeParam === '1') sessionStorage.setItem(MOCK_MODE_KEY, '1');
+  else if (mockModeParam === '0') sessionStorage.removeItem(MOCK_MODE_KEY);
+  const USE_MOCK_FALLBACK = sessionStorage.getItem(MOCK_MODE_KEY) === '1';
 
   const CURRENCIES = ['USD', 'EUR', 'GBP', 'TRY', 'JPY'];
   const PACES = ['relaxed', 'balanced', 'fast'];
@@ -35,6 +37,25 @@
 
   function isMockMode() {
     return sessionStorage.getItem(MOCK_MODE_KEY) === '1';
+  }
+
+  function responseErrors(data) {
+    const items = data && Array.isArray(data.detail)
+      ? data.detail
+      : data && Array.isArray(data.errors)
+        ? data.errors
+        : [];
+    return items.map((item) => {
+      if (!item || typeof item !== 'object') {
+        return { field: '', message: String(item) };
+      }
+      let field = typeof item.field === 'string' ? item.field : '';
+      if (!field && Array.isArray(item.loc)) {
+        field = item.loc.filter((part) => part !== 'body').map(String).join('.');
+      }
+      const message = item.msg || item.message || 'Invalid value.';
+      return { field, message: field ? field + ': ' + message : message };
+    });
   }
 
   async function apiRequest(path, options = {}) {
@@ -83,8 +104,21 @@
       data = null;
     }
     if (!response.ok) {
-      const message = data && typeof data.detail === 'string' ? data.detail : 'Request failed (' + response.status + ')';
-      throw new ApiError(response.status, message, data && data.errors);
+      const errors = responseErrors(data);
+      const detail = data && typeof data.detail === 'string' ? data.detail : '';
+      let message = detail || 'Request failed (' + response.status + ')';
+      if (response.status === 401) {
+        message = path === '/auth/login'
+          ? detail || 'Email or password is incorrect.'
+          : 'Your session has expired. Please sign in again.';
+      } else if (response.status === 403) {
+        message = 'You do not have permission to perform this action.';
+      } else if (response.status === 422) {
+        message = errors.length
+          ? errors.map((error) => error.message).join(' ')
+          : detail || 'Some submitted information is invalid. Please review it and try again.';
+      }
+      throw new ApiError(response.status, message, errors);
     }
     return data;
   }
