@@ -38,6 +38,16 @@ class BudgetCalculationResult:
     metadata: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class BudgetStatus:
+    """Derived budget fields for an estimated trip cost."""
+
+    budget_total: Decimal
+    remaining_budget: Decimal
+    over_budget: bool
+    consumption_percentage: float
+
+
 @lru_cache(maxsize=1)
 def load_destination_costs() -> dict[str, Any]:
     """Load destination baseline cost profiles from Stage 2 seed data."""
@@ -50,6 +60,29 @@ def quantize_money(amount: Decimal, currency: str) -> Decimal:
     """Round an amount to the currency's minor unit (0 decimals for JPY, else 2)."""
     step = Decimal("1") if currency == "JPY" else Decimal("0.01")
     return amount.quantize(step, rounding=ROUND_HALF_UP)
+
+
+def compute_budget_status(
+    budget_total: Decimal | int | float,
+    estimated_total: Decimal | int | float,
+    currency: str,
+) -> BudgetStatus:
+    """Compute remaining budget, over-budget state, and percentage consumed."""
+    budget = quantize_money(Decimal(str(budget_total)), currency)
+    estimated = quantize_money(Decimal(str(estimated_total)), currency)
+    if budget <= 0:
+        raise ValueError("budget_total must be greater than zero")
+
+    remaining = quantize_money(budget - estimated, currency)
+    percentage = ((estimated / budget) * Decimal("100")).quantize(
+        Decimal("0.1"), rounding=ROUND_HALF_UP
+    )
+    return BudgetStatus(
+        budget_total=budget,
+        remaining_budget=remaining,
+        over_budget=estimated > budget,
+        consumption_percentage=float(percentage),
+    )
 
 
 def _match_destination_profile(

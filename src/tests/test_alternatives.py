@@ -17,7 +17,21 @@ from app.api import deps  # noqa: E402
 from app.api.routes import alternatives as alt_route  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services.budget_calculator import compute_budget_status  # noqa: E402
 from app.services.llm_client import FakeLLMClient, get_llm_client  # noqa: E402
+
+
+def test_budget_status_rounds_money_and_flags_over_budget():
+    within_budget = compute_budget_status(Decimal("1000"), Decimal("875.55"), "USD")
+    assert within_budget.budget_total == Decimal("1000.00")
+    assert within_budget.remaining_budget == Decimal("124.45")
+    assert within_budget.over_budget is False
+    assert within_budget.consumption_percentage == 87.6
+
+    over_budget = compute_budget_status(Decimal("1000"), Decimal("1000.01"), "USD")
+    assert over_budget.remaining_budget == Decimal("-0.01")
+    assert over_budget.over_budget is True
+    assert over_budget.consumption_percentage == 100.0
 
 
 def _day(n, costs):
