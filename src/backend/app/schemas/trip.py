@@ -331,3 +331,82 @@ class TripRead(TripSummaryRead):
     """Full trip payload including ordered daily itinerary blocks."""
 
     days: list[ItineraryDayRead] = Field(default_factory=list)
+
+
+class TripGenerateRequest(BaseModel):
+    """Payload for POST /api/itineraries/generate (TripRequest in api-contract.md)."""
+
+    destination: str = Field(..., min_length=2, max_length=100)
+    start_date: dt_date
+    end_date: dt_date
+    travelers_count: int = Field(..., ge=1, le=30)
+    budget_total: Decimal = Field(..., gt=0, le=Decimal("10000000"))
+    currency: str
+    pace: str = "balanced"
+    interests: list[str] = Field(default_factory=list)
+    notes: str = Field(default="", max_length=1000)
+    prompt: str = Field(default="", max_length=1000)
+
+    @field_validator("destination", mode="before")
+    @classmethod
+    def clean_destination(cls, value: Any) -> Any:
+        return _strip_required_str(value, "destination")
+
+    @field_validator("currency")
+    @classmethod
+    def check_currency(cls, value: str) -> str:
+        return _validate_enum(value, CURRENCIES, "currency")
+
+    @field_validator("pace")
+    @classmethod
+    def check_pace(cls, value: str) -> str:
+        return _validate_enum(value, PACES, "pace")
+
+    @field_validator("interests", mode="before")
+    @classmethod
+    def check_interests(cls, value: Any) -> list[str]:
+        if value is None:
+            return []
+        return _validate_interests_list(value)
+
+    @field_validator("notes", "prompt", mode="before")
+    @classmethod
+    def clean_optional_text(cls, value: Any) -> str:
+        return "" if value is None else str(value).strip()
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> TripGenerateRequest:
+        if self.end_date < self.start_date:
+            raise ValueError("end_date must be on or after start_date")
+        duration = (self.end_date - self.start_date).days + 1
+        if duration > 30:
+            raise ValueError("Trips can be at most 30 days long")
+        return self
+
+
+class GeneratedTripRead(BaseModel):
+    """Unsaved Trip payload returned by POST /api/itineraries/generate (id = null)."""
+
+    id: int | None = None
+    destination: str
+    start_date: dt_date
+    end_date: dt_date
+    duration_days: int
+    travelers_count: int
+    currency: str
+    budget_total: float
+    estimated_total: float
+    remaining_budget: float
+    over_budget: bool
+    consumption_percentage: float
+    pace: str
+    interests: list[str]
+    notes: str = ""
+    status: str = "planned"
+    is_lower_cost_variant: bool = False
+    parent_trip_id: int | None = None
+    budget_breakdown: list[BudgetCategoryRead] = Field(default_factory=list)
+    budget_metadata: BudgetMetadata = Field(default_factory=BudgetMetadata)
+    days: list[ItineraryDayRead] = Field(default_factory=list)
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
