@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const user = Auth.requireAuth();
+  const user = Auth.guardProtectedPage();
   if (!user) return;
 
   const esc = Auth.escapeHtml;

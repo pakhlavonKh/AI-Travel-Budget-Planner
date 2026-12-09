@@ -99,6 +99,11 @@
       return Auth.getUser();
     },
 
+    /** Guards pages that require an authenticated user. */
+    guardProtectedPage() {
+      return Auth.requireAuth();
+    },
+
     /** Sends an already-signed-in user away from login/register pages. */
     redirectIfAuthenticated() {
       if (Auth.isAuthenticated()) global.location.replace(pageUrl('dashboard.html'));

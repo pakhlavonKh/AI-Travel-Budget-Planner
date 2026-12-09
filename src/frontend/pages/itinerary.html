@@ -29,6 +29,82 @@
       <div id="content">
         <div class="loading-state"><span class="spinner" aria-hidden="true"></span> Loading itinerary...</div>
       </div>
+
+      <dialog class="modal" id="edit-trip-dialog" aria-labelledby="edit-trip-title">
+        <form id="edit-trip-form" class="modal-card" novalidate>
+          <div class="modal-header">
+            <div>
+              <h2 id="edit-trip-title">Edit trip</h2>
+              <p class="text-muted" style="margin:0;">Update trip details and recalculate the budget.</p>
+            </div>
+            <button class="icon-button" type="button" id="close-edit-dialog" aria-label="Close edit trip dialog">&times;</button>
+          </div>
+
+          <div id="edit-alert"></div>
+
+          <div class="form-group">
+            <label for="edit-destination">Destination</label>
+            <input class="input" type="text" id="edit-destination" maxlength="100" required>
+            <div class="field-error" id="edit-destination-error"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="edit-start-date">Start date</label>
+              <input class="input" type="date" id="edit-start-date" required>
+              <div class="field-error" id="edit-start-date-error"></div>
+            </div>
+            <div class="form-group">
+              <label for="edit-end-date">End date</label>
+              <input class="input" type="date" id="edit-end-date" required>
+              <div class="field-error" id="edit-end-date-error"></div>
+            </div>
+          </div>
+
+          <div class="form-row form-row-3">
+            <div class="form-group">
+              <label for="edit-travelers">Travelers</label>
+              <input class="input" type="number" id="edit-travelers" min="1" max="30" required>
+              <div class="field-error" id="edit-travelers-error"></div>
+            </div>
+            <div class="form-group">
+              <label for="edit-budget">Budget</label>
+              <input class="input" type="number" id="edit-budget" min="0.01" step="0.01" required>
+              <div class="field-error" id="edit-budget-error"></div>
+            </div>
+            <div class="form-group">
+              <label for="edit-currency">Currency</label>
+              <select class="input" id="edit-currency">
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="GBP">GBP</option>
+                <option value="TRY">TRY</option>
+                <option value="JPY">JPY</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="edit-status">Status</label>
+              <select class="input" id="edit-status">
+                <option value="planned">Planned</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="edit-notes">Notes</label>
+              <textarea class="input" id="edit-notes" maxlength="1000"></textarea>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" id="cancel-edit-trip">Cancel</button>
+            <button class="btn btn-primary" type="submit" id="save-edit-trip">Save changes</button>
+          </div>
+        </form>
+      </dialog>
     </div>
   </main>
 
