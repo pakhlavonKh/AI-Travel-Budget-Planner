@@ -244,7 +244,7 @@ A generated but **unsaved** trip has `id`, `created_at`, `updated_at` = `null`.
 Request:
 
 ```json
-{ "name": "Demo Traveler", "email": "traveler@example.com", "password": "password123" }
+{ "name": "Demo Traveler", "email": "traveler@example.com", "password": "<secure-generated-password>" }
 ```
 
 - `name` 1–100 chars, `email` valid & unique (case-insensitive), `password` 6–128 chars.

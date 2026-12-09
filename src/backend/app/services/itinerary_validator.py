@@ -27,7 +27,7 @@ class ValidatedActivity(BaseModel):
     title: str = Field(..., min_length=1, max_length=150)
     description: str = Field(default="", max_length=1000)
     category: str
-    cost: float = Field(default=0.0, ge=0.0)
+    cost: float = Field(default=0.0, ge=0.0, le=9999999999.99)
     location: str = Field(default="", max_length=200)
     sort_order: int = Field(default=0, ge=0)
 

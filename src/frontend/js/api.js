@@ -2,8 +2,7 @@
  * Centralized HTTP client for the AI Travel Planner backend.
  *
  * Follows docs/api-contract.md. While the FastAPI backend is under development,
- * requests fall back to an in-browser MockStorage implementation when the backend
- * is unreachable (network error only — real HTTP errors are always surfaced).
+ * MockStorage is disabled by default and must never be used for production data.
  */
 (function (global) {
   'use strict';
@@ -11,7 +10,7 @@
   const API_BASE_URL = 'http://127.0.0.1:8000/api';
   const DEFAULT_TIMEOUT_MS = 15000;
   const LLM_TIMEOUT_MS = 60000;
-  const USE_MOCK_FALLBACK = true;
+  const USE_MOCK_FALLBACK = false;
 
   const TOKEN_KEY = 'atp_token';
   const USER_KEY = 'atp_user';
@@ -204,16 +203,7 @@
       const users = read(USERS_KEY, null);
       if (users) return;
       const ts = nowIso();
-      write(USERS_KEY, [{
-        id: nextId('user'),
-        name: 'Demo Traveler',
-        email: 'traveler@example.com',
-        password_hash: mockHash('password123'),
-        default_currency: 'USD',
-        default_interests: ['history', 'food'],
-        created_at: ts,
-        updated_at: ts,
-      }]);
+      write(USERS_KEY, []);
       write(TRIPS_KEY, []);
       write(SESSIONS_KEY, {});
     }

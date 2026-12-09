@@ -1,7 +1,7 @@
 -- =============================================================================
 -- AI Travel Planner - Idempotent Development Seed Data
 -- File: src/database/seed/001_sample_data.sql
--- Seeds: Demo account (traveler@example.com / password123) and sample Rome trip
+-- Seeds: Disabled demo account and sample Rome trip
 --        matching the landing page preview and docs/api-contract.md.
 -- =============================================================================
 
@@ -16,7 +16,7 @@ DECLARE
     v_day3_id INTEGER;
 BEGIN
     -- -------------------------------------------------------------------------
-    -- 1. Demo user account (password: password123)
+    -- 1. Demo user account (authentication disabled)
     -- -------------------------------------------------------------------------
     SELECT id INTO v_user_id
     FROM users
@@ -34,7 +34,7 @@ BEGIN
         VALUES (
             'Demo Traveler',
             'traveler@example.com',
-            '$2b$12$o1FkQnoCR6DTnJjhSYpvCuNxHyDLeedTGiGdobcGrsBXGTPuuW7fm',
+            '$2b$12$disabled-password-hash-not-valid',
             'USD',
             '["history", "food"]'::jsonb
         )

@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     LLM_API_KEY: str = ""
     LLM_MODEL: str = ""
 
-    SECRET_KEY: str = "dev-secret-key-replace-in-env"
+    SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 1440
 
@@ -58,6 +58,23 @@ class Settings(BaseSettings):
         if isinstance(value, (list, tuple, set)):
             return [str(item).strip() for item in value if str(item).strip()]
         raise ValueError("CORS_ORIGINS must be a comma-separated string or list of origins")
+
+    @model_validator(mode="after")
+    def validate_secret_key(self) -> Settings:
+        """Fail closed when JWT signing configuration is missing or predictable."""
+        normalized = self.SECRET_KEY.strip()
+        insecure_values = {
+            "dev-secret-key-replace-in-env",
+            "replace-with-a-long-random-string",
+            "changeme",
+            "secret",
+        }
+        if len(normalized) < 32 or normalized.lower() in insecure_values:
+            raise ValueError(
+                "SECRET_KEY must be at least 32 characters and must not use a placeholder"
+            )
+        self.SECRET_KEY = normalized
+        return self
 
 
 @lru_cache

@@ -61,7 +61,7 @@ class ActivityInput(BaseModel):
     title: str = Field(..., min_length=1, max_length=150)
     description: str = Field(default="", max_length=1000)
     category: str
-    cost: Decimal = Field(..., ge=0)
+    cost: Decimal = Field(..., ge=0, le=Decimal("9999999999.99"))
     location: str = Field(default="", max_length=200)
     sort_order: int | None = Field(default=None, ge=0)
 
