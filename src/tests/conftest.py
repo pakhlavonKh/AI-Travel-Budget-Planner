@@ -18,6 +18,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only-0123456789")
 os.environ.setdefault("LLM_API_KEY", "")
+os.environ.setdefault("LIVE_EXCHANGE_RATES", "false")  # deterministic static FX rates, no network
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402

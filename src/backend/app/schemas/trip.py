@@ -247,6 +247,8 @@ class BudgetMetadata(BaseModel):
     cost_profile: str | None = None
     exchange_rate: float | None = None
     exchange_rate_timestamp: datetime | str | None = None
+    exchange_rate_source: str | None = None
+    exchange_rate_base: str = "USD"
     notes: str = "Estimates exclude international flights and travel insurance."
 
 
