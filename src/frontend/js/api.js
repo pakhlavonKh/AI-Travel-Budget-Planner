@@ -655,6 +655,7 @@
       create: (trip) => apiRequest('/trips', { method: 'POST', body: trip }),
       update: (id, data) => apiRequest('/trips/' + encodeURIComponent(id), { method: 'PUT', body: data }),
       remove: (id) => apiRequest('/trips/' + encodeURIComponent(id), { method: 'DELETE' }),
+      weather: (id) => apiRequest('/trips/' + encodeURIComponent(id) + '/weather', { timeout: 30000 }),
     },
     itineraries: {
       generate: (request) => apiRequest('/itineraries/generate', { method: 'POST', body: request, timeout: LLM_TIMEOUT_MS }),
