@@ -396,6 +396,17 @@
       });
     });
     observer.observe(content, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
+    window.addEventListener('atp:trip-updated', (event) => {
+      trip = event && event.detail ? event.detail : null;
+      tripKey = trip ? currentKey() : null;
+      points = [];
+      loadToken += 1;
+      if (map) {
+        map.remove();
+        map = null;
+      }
+      if (trip && document.getElementById('day-tabs')) refresh();
+    });
   }
 
   document.addEventListener('DOMContentLoaded', start);

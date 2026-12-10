@@ -115,9 +115,12 @@ def api(fake_llm):
     application.dependency_overrides[get_db] = override_get_db
     application.dependency_overrides[get_llm_client] = lambda: fake_llm
     with TestClient(application, raise_server_exceptions=False) as client:
-        client.has_ai_routes = any(
-            getattr(r, "path", "") == "/api/itineraries/generate" for r in application.routes
+        paths = application.openapi()["paths"]
+        client.has_ai_routes = (
+            "/api/itineraries/generate" in paths
+            and "/api/itineraries/alternatives" in paths
         )
+        assert client.has_ai_routes
         yield client
     Base.metadata.drop_all(engine)
     engine.dispose()

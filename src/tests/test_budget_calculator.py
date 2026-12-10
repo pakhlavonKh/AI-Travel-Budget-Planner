@@ -11,6 +11,7 @@ from app.models.trip import Trip
 from app.services.budget_calculator import (
     ActivityCostItem,
     calculate_trip_budget,
+    compute_budget_status,
     load_destination_costs,
     quantize_money,
 )
@@ -285,3 +286,34 @@ def test_saved_lower_cost_variant_is_cheaper_than_parent(client, user_a):
     assert variant["is_lower_cost_variant"] is True
     assert variant["parent_trip_id"] == parent["id"]
     assert variant["estimated_total"] < parent["estimated_total"]
+
+
+# ---------------------------------------------------------------------------
+# 5) compute_budget_status helper (Issue #21)
+# ---------------------------------------------------------------------------
+
+
+def test_compute_budget_status_within_and_boundary():
+    within = compute_budget_status(1000, 400, "EUR")
+    assert within.remaining_budget == D("600.00")
+    assert within.over_budget is False
+    assert within.consumption_percentage == 40.0
+
+    exact = compute_budget_status(500, 500, "USD")
+    assert exact.over_budget is False
+    assert exact.remaining_budget == D("0.00")
+    assert exact.consumption_percentage == 100.0
+
+
+def test_compute_budget_status_over_budget_and_jpy():
+    over = compute_budget_status(500, 650, "USD")
+    assert over.over_budget is True
+    assert over.remaining_budget == D("-150.00")
+    assert over.consumption_percentage == 130.0
+
+    jpy = compute_budget_status(100000, 33333.4, "JPY")
+    assert jpy.estimated_total == D("33333")
+    assert jpy.remaining_budget == D("66667")
+
+    with pytest.raises(ValueError):
+        compute_budget_status(0, 100, "USD")

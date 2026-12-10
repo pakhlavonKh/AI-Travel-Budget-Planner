@@ -27,9 +27,21 @@ class ValidatedActivity(BaseModel):
     title: str = Field(..., min_length=1, max_length=150)
     description: str = Field(default="", max_length=1000)
     category: str
-    cost: float = Field(default=0.0, ge=0.0)
+    cost: float = Field(default=0.0, ge=0.0, le=9999999999.99)
     location: str = Field(default="", max_length=200)
     sort_order: int = Field(default=0, ge=0)
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def clean_title(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            return v.strip()
+        return v
+
+    @field_validator("description", "location", mode="before")
+    @classmethod
+    def clean_optional_text(cls, v: Any) -> str:
+        return "" if v is None else str(v).strip()
 
     @field_validator("period", mode="before")
     @classmethod
@@ -68,6 +80,13 @@ class ValidatedDay(BaseModel):
     day_number: int = Field(..., ge=1)
     title: str = Field(..., min_length=1, max_length=150)
     activities: list[ValidatedActivity] = Field(..., min_length=1)
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def clean_title(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            return v.strip()
+        return v
 
 
 class ValidatedItinerary(BaseModel):

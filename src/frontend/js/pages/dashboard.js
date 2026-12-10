@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const user = Auth.requireAuth();
+  const user = Auth.guardProtectedPage();
   if (!user) return;
 
   const esc = Auth.escapeHtml;
@@ -15,7 +15,7 @@
   function renderStats(trips) {
     const today = todayIso();
     document.getElementById('stat-total').textContent = trips.length;
-    document.getElementById('stat-upcoming').textContent = trips.filter((t) => t.start_date >= today && t.status === 'planned').length;
+    document.getElementById('stat-upcoming').textContent = trips.filter((t) => t.end_date >= today && t.status === 'planned').length;
     document.getElementById('stat-days').textContent = trips.reduce((sum, t) => sum + t.duration_days, 0);
     document.getElementById('stat-within').textContent = trips.filter((t) => !t.over_budget).length;
   }

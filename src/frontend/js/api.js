@@ -1,9 +1,8 @@
 /**
  * Centralized HTTP client for the AI Travel Planner backend.
  *
- * Follows docs/api-contract.md. While the FastAPI backend is under development,
- * requests fall back to an in-browser MockStorage implementation when the backend
- * is unreachable (network error only — real HTTP errors are always surfaced).
+ * Follows docs/api-contract.md. Connects to FastAPI by default, supports `?mock=1` / `?mock=0`,
+ * and falls back to in-browser MockStorage when the backend is unreachable (network error only).
  */
 (function (global) {
   'use strict';
@@ -11,11 +10,24 @@
   const API_BASE_URL = 'http://127.0.0.1:8000/api';
   const DEFAULT_TIMEOUT_MS = 15000;
   const LLM_TIMEOUT_MS = 60000;
-  const USE_MOCK_FALLBACK = true;
+  const PROBE_TIMEOUT_MS = 1500;
+  const MOCK_REPROBE_MS = 5000;
 
   const TOKEN_KEY = 'atp_token';
   const USER_KEY = 'atp_user';
   const MOCK_MODE_KEY = 'atp_mock_mode';
+  const MOCK_FORCED_KEY = 'atp_mock_mode_forced';
+  const MOCK_SINCE_KEY = 'atp_mock_since';
+
+  const mockParam = new URLSearchParams(global.location.search).get('mock');
+  if (mockParam === '1') {
+    sessionStorage.setItem(MOCK_MODE_KEY, '1');
+    sessionStorage.setItem(MOCK_FORCED_KEY, '1');
+  } else if (mockParam === '0') {
+    sessionStorage.removeItem(MOCK_MODE_KEY);
+    sessionStorage.removeItem(MOCK_FORCED_KEY);
+    sessionStorage.removeItem(MOCK_SINCE_KEY);
+  }
 
   const CURRENCIES = ['USD', 'EUR', 'GBP', 'TRY', 'JPY'];
   const PACES = ['relaxed', 'balanced', 'fast'];
@@ -37,6 +49,52 @@
     return sessionStorage.getItem(MOCK_MODE_KEY) === '1';
   }
 
+  function isForcedMockMode() {
+    return sessionStorage.getItem(MOCK_FORCED_KEY) === '1';
+  }
+
+  function responseErrors(data) {
+    const items = data && Array.isArray(data.detail)
+      ? data.detail
+      : data && Array.isArray(data.errors)
+        ? data.errors
+        : [];
+    return items.map((item) => {
+      if (!item || typeof item !== 'object') {
+        return { field: '', message: String(item) };
+      }
+      let field = typeof item.field === 'string' ? item.field : '';
+      if (!field && Array.isArray(item.loc)) {
+        field = item.loc.filter((part) => part !== 'body').map(String).join('.');
+      }
+      const message = item.msg || item.message || 'Invalid value.';
+      return { field, message: field ? field + ': ' + message : message };
+    });
+  }
+
+  async function shouldUseMock() {
+    if (!isMockMode()) return false;
+    if (isForcedMockMode()) return true;
+    const since = Number(sessionStorage.getItem(MOCK_SINCE_KEY) || 0);
+    if (Date.now() - since < MOCK_REPROBE_MS) return true;
+    // Periodically check if the live backend has come back online.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+    try {
+      const res = await fetch(API_BASE_URL + '/health', { method: 'GET', signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        sessionStorage.removeItem(MOCK_MODE_KEY);
+        sessionStorage.removeItem(MOCK_SINCE_KEY);
+        return false;
+      }
+    } catch (_) {
+      clearTimeout(timer);
+    }
+    sessionStorage.setItem(MOCK_SINCE_KEY, String(Date.now()));
+    return true;
+  }
+
   async function apiRequest(path, options = {}) {
     const method = (options.method || 'GET').toUpperCase();
     const body = options.body;
@@ -44,7 +102,7 @@
     const timeout = options.timeout || DEFAULT_TIMEOUT_MS;
     const token = localStorage.getItem(TOKEN_KEY);
 
-    if (USE_MOCK_FALLBACK && isMockMode()) {
+    if (await shouldUseMock()) {
       return MockStorage.handle(method, path, body, auth ? token : null);
     }
 
@@ -67,11 +125,9 @@
       if (err.name === 'AbortError') {
         throw new ApiError(504, 'The server took too long to respond. Please try again.');
       }
-      if (USE_MOCK_FALLBACK) {
-        sessionStorage.setItem(MOCK_MODE_KEY, '1');
-        return MockStorage.handle(method, path, body, auth ? token : null);
-      }
-      throw new ApiError(0, 'Cannot reach the server. Please check your connection.');
+      sessionStorage.setItem(MOCK_MODE_KEY, '1');
+      sessionStorage.setItem(MOCK_SINCE_KEY, String(Date.now()));
+      return MockStorage.handle(method, path, body, auth ? token : null);
     }
     clearTimeout(timer);
 
@@ -83,8 +139,21 @@
       data = null;
     }
     if (!response.ok) {
-      const message = data && typeof data.detail === 'string' ? data.detail : 'Request failed (' + response.status + ')';
-      throw new ApiError(response.status, message, data && data.errors);
+      const errors = responseErrors(data);
+      const detail = data && typeof data.detail === 'string' ? data.detail : '';
+      let message = detail || 'Request failed (' + response.status + ')';
+      if (response.status === 401) {
+        message = path === '/auth/login'
+          ? detail || 'Invalid email or password'
+          : 'Your session has expired. Please sign in again.';
+      } else if (response.status === 403) {
+        message = 'You do not have permission to perform this action.';
+      } else if (response.status === 422) {
+        message = errors.length
+          ? errors.map((error) => error.message).join(' ')
+          : detail || 'Some submitted information is invalid. Please review it and try again.';
+      }
+      throw new ApiError(response.status, message, errors);
     }
     return data;
   }
@@ -277,6 +346,8 @@
       if (interests.some((i) => !INTERESTS.includes(i))) throw validationError('interests', 'Unsupported interest');
       const notes = typeof r.notes === 'string' ? r.notes.trim() : '';
       if (notes.length > 1000) throw validationError('notes', 'Notes must be at most 1000 characters');
+      const prompt = typeof r.prompt === 'string' ? r.prompt.trim() : '';
+      if (prompt.length > 1000) throw validationError('prompt', 'Prompt must be at most 1000 characters');
       return {
         destination, start_date: r.start_date, end_date: r.end_date, duration_days: duration,
         travelers_count: travelers, budget_total: budget, currency: r.currency, pace, interests, notes,
@@ -458,6 +529,17 @@
       const shareResult = handleShare(method, path, token);
       if (shareResult !== undefined) return shareResult;
 
+      const weatherMatch = path.match(/^\/trips\/(\d+)\/weather$/);
+      if (weatherMatch && method === 'GET') {
+        const user = currentUser(token);
+        findOwnedTrip(user, Number(weatherMatch[1]));
+        return {
+          available: false,
+          reason: 'Live weather is available when connected to the backend.',
+          is_estimate: true,
+        };
+      }
+
       const tripMatch = path.match(/^\/trips\/(\d+)$/);
       const route = method + ' ' + (tripMatch ? '/trips/:id' : path);
 
@@ -571,9 +653,28 @@
             if (!STATUSES.includes(body.status)) throw validationError('status', 'Invalid status');
             merged.status = body.status;
           }
-          const days = body.days !== undefined ? body.days : existing.days;
+          let days = body.days !== undefined ? body.days : existing.days;
           if (body.days === undefined && req.duration_days !== existing.duration_days) {
             throw validationError('days', 'Trip length changed; please regenerate the itinerary');
+          }
+          if (req.currency !== existing.currency) {
+            const factor = RATES[req.currency] / RATES[existing.currency];
+            if (body.days === undefined) {
+              days = days.map((d) => ({
+                ...d,
+                activities: d.activities.map((a) => ({
+                  ...a,
+                  cost: fromMinor(toMinor(Number(a.cost || 0) * factor, req.currency), req.currency),
+                })),
+              }));
+            }
+            if (body.budget_total === undefined) {
+              const minBudget = fromMinor(1, req.currency);
+              req.budget_total = Math.max(
+                fromMinor(toMinor(existing.budget_total * factor, req.currency), req.currency),
+                minBudget
+              );
+            }
           }
           const updated = calculateBudget({
             ...merged,

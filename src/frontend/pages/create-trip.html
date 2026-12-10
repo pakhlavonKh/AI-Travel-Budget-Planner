@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Plan a trip - AI Travel Planner</title>
   <link rel="stylesheet" href="../css/styles.css">
 </head>
@@ -85,7 +86,7 @@
             <label><input type="radio" name="pace" value="balanced" checked><span>Balanced</span></label>
             <label><input type="radio" name="pace" value="fast"><span>Fast</span></label>
           </div>
-          <div class="hint">Relaxed: 2 activities/day &middot; Balanced: 3 &middot; Fast: 4</div>
+          <div class="hint">Relaxed: 2 activities/day &middot; Balanced: 3 &middot; Fast: 4&ndash;5</div>
         </div>
 
         <div class="form-group">

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date as dt_date
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
@@ -146,7 +146,10 @@ class Trip(Base):
         total = Decimal(self.budget_total)
         if total <= 0:
             return 0.0
-        return float(round((Decimal(self.estimated_total) / total) * Decimal("100"), 1))
+        pct = ((Decimal(self.estimated_total) / total) * Decimal("100")).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+        return float(pct)
 
     @property
     def budget_breakdown(self) -> list[TripBudgetCategory]:

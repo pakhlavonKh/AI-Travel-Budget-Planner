@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const user = Auth.requireAuth();
+  const user = Auth.guardProtectedPage();
   if (!user) return;
 
   function todayIso() {
@@ -44,12 +44,33 @@
       interestsBox.appendChild(label);
     });
 
-    // Defaults from the user's profile
-    if (user.default_currency) f.currency.value = user.default_currency;
-    (user.default_interests || []).forEach((key) => {
-      const box = interestsBox.querySelector('input[value="' + key + '"]');
-      if (box) box.checked = true;
-    });
+    // Defaults from the user's profile (refreshed from backend if untouched by the user)
+    let touchedCurrency = false;
+    let touchedInterests = false;
+    f.currency.addEventListener('change', () => { touchedCurrency = true; });
+    interestsBox.addEventListener('change', () => { touchedInterests = true; });
+
+    function applyProfileDefaults(profile) {
+      if (!touchedCurrency && profile.default_currency) {
+        f.currency.value = profile.default_currency;
+      }
+      if (!touchedInterests) {
+        const defaults = new Set(profile.default_interests || []);
+        interestsBox.querySelectorAll('input').forEach((box) => {
+          box.checked = defaults.has(box.value);
+        });
+      }
+    }
+
+    applyProfileDefaults(user);
+    API.users.getProfile()
+      .then((profile) => {
+        Auth.updateUser(profile);
+        applyProfileDefaults(profile);
+      })
+      .catch((err) => {
+        Auth.showAlert('alert', Auth.handleError(err), 'error');
+      });
 
     const today = todayIso();
     f.start_date.min = today;

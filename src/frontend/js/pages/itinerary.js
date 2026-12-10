@@ -4,7 +4,7 @@
   // `?share=<token>` opens a read-only shared trip without signing in (Issue #37).
   const shareToken = new URLSearchParams(location.search).get('share');
   const readOnly = Boolean(shareToken);
-  if (!readOnly && !Auth.requireAuth()) return;
+  if (!readOnly && !Auth.guardProtectedPage()) return;
 
   const esc = Auth.escapeHtml;
   const money = (amount, currency) => esc(Auth.formatMoney(amount, currency));
@@ -18,7 +18,8 @@
     const sharedBadge = readOnly ? ' <span class="badge">Shared &middot; read-only</span>' : '';
     const ownerActions = readOnly
       ? ''
-      : '<button type="button" class="btn btn-secondary" id="share-btn">' +
+      : '<button type="button" class="btn btn-secondary" id="edit-trip-btn">Edit trip</button>' +
+        '<button type="button" class="btn btn-secondary" id="share-btn">' +
           '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>' +
           'Share' +
         '</button>' +
@@ -123,6 +124,7 @@
     ];
     const fx = exchangeRateNote(m, t.currency);
     if (fx) items.push(fx);
+    if (m.cost_profile) items.push('Cost profile: ' + esc(m.cost_profile) + ' (' + esc(m.cost_basis || 'estimate') + ').');
     if (m.notes) items.push(esc(m.notes));
     return (
       '<div class="disclaimer" style="margin-bottom:2rem;">' +
@@ -192,10 +194,105 @@
     });
     document.getElementById('export-pdf-btn').addEventListener('click', exportPdf);
     if (!readOnly) {
+      document.getElementById('edit-trip-btn').addEventListener('click', openEditDialog);
       document.getElementById('lower-cost-btn').addEventListener('click', requestLowerCost);
       document.getElementById('share-btn').addEventListener('click', createShareLink);
       loadShareStatus();
     }
+  }
+
+  /* ---------------- Edit trip dialog (owner only) ---------------- */
+
+  function dayDiff(start, end) {
+    return Math.round((Date.parse(end + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000);
+  }
+
+  function setEditError(field, message) {
+    const input = document.getElementById('edit-' + field);
+    const error = document.getElementById('edit-' + field + '-error');
+    if (error) error.textContent = message;
+    if (input) input.classList.toggle('is-invalid', !!message);
+  }
+
+  function openEditDialog() {
+    const dialog = document.getElementById('edit-trip-dialog');
+    if (!dialog || !trip) return;
+    document.getElementById('edit-destination').value = trip.destination;
+    document.getElementById('edit-start-date').value = trip.start_date;
+    document.getElementById('edit-end-date').value = trip.end_date;
+    document.getElementById('edit-travelers').value = trip.travelers_count;
+    document.getElementById('edit-budget').value = trip.budget_total;
+    document.getElementById('edit-currency').value = trip.currency;
+    document.getElementById('edit-status').value = trip.status;
+    document.getElementById('edit-notes').value = trip.notes || '';
+    Auth.clearAlert('edit-alert');
+    ['destination', 'start-date', 'end-date', 'travelers', 'budget'].forEach((field) => setEditError(field, ''));
+    dialog.showModal();
+  }
+
+  function closeEditDialog() {
+    const dialog = document.getElementById('edit-trip-dialog');
+    if (dialog && dialog.open) dialog.close();
+  }
+
+  function validateEditForm() {
+    const destination = document.getElementById('edit-destination').value.trim();
+    const startDate = document.getElementById('edit-start-date').value;
+    const endDate = document.getElementById('edit-end-date').value;
+    const travelers = Number(document.getElementById('edit-travelers').value);
+    const budget = Number(document.getElementById('edit-budget').value);
+    const errors = {};
+
+    if (destination.length < 2) errors.destination = 'Enter a destination (at least 2 characters).';
+    if (!startDate) errors['start-date'] = 'Choose a start date.';
+    if (!endDate) errors['end-date'] = 'Choose an end date.';
+    else if (startDate && endDate < startDate) errors['end-date'] = 'End date must be on or after the start date.';
+    else if (startDate && dayDiff(startDate, endDate) + 1 !== trip.duration_days) {
+      errors['end-date'] = 'Changing trip length requires a newly generated itinerary.';
+    }
+    if (!Number.isInteger(travelers) || travelers < 1 || travelers > 30) errors.travelers = 'Travelers must be between 1 and 30.';
+    if (!(budget > 0) || budget > 10000000) errors.budget = 'Enter a budget between 0 and 10,000,000.';
+
+    ['destination', 'start-date', 'end-date', 'travelers', 'budget'].forEach((field) => setEditError(field, errors[field] || ''));
+    const first = Object.keys(errors)[0];
+    if (first) document.getElementById('edit-' + first).focus();
+    return !first;
+  }
+
+  async function saveEdit(event) {
+    event.preventDefault();
+    if (!validateEditForm()) return;
+
+    const submit = document.getElementById('save-edit-trip');
+    const newCurrency = document.getElementById('edit-currency').value;
+    const budgetValue = Number(document.getElementById('edit-budget').value);
+    const payload = {
+      destination: document.getElementById('edit-destination').value.trim(),
+      start_date: document.getElementById('edit-start-date').value,
+      end_date: document.getElementById('edit-end-date').value,
+      travelers_count: Number(document.getElementById('edit-travelers').value),
+      currency: newCurrency,
+      status: document.getElementById('edit-status').value,
+      notes: document.getElementById('edit-notes').value.trim(),
+    };
+    // When switching currency without changing the budget number, let the backend convert budget_total.
+    if (newCurrency === trip.currency || budgetValue !== Number(trip.budget_total)) {
+      payload.budget_total = budgetValue;
+    }
+
+    Auth.clearAlert('edit-alert');
+    Auth.setLoading(submit, true, 'Saving...');
+    try {
+      trip = await API.trips.update(trip.id, payload);
+      closeEditDialog();
+      activeDay = 'all';
+      window.dispatchEvent(new CustomEvent('atp:trip-updated', { detail: trip }));
+      render();
+      Auth.showAlert('alert', 'Trip updated and budget recalculated.', 'success');
+    } catch (err) {
+      Auth.showAlert('edit-alert', Auth.handleError(err), 'error');
+    }
+    Auth.setLoading(submit, false);
   }
 
   /* ---------------- PDF export (browser print -> "Save as PDF") ---------------- */
@@ -314,6 +411,7 @@
       history.replaceState(null, '', 'itinerary.html?id=' + encodeURIComponent(saved.id));
       trip = saved;
       activeDay = 'all';
+      window.dispatchEvent(new CustomEvent('atp:trip-updated', { detail: trip }));
       render();
       Auth.showAlert(
         'alert',
@@ -362,5 +460,15 @@
     Auth.renderNavbarAuth();
   }
 
-  document.addEventListener('DOMContentLoaded', load);
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!readOnly) {
+      const closeBtn = document.getElementById('close-edit-dialog');
+      const cancelBtn = document.getElementById('cancel-edit-trip');
+      const editForm = document.getElementById('edit-trip-form');
+      if (closeBtn) closeBtn.addEventListener('click', closeEditDialog);
+      if (cancelBtn) cancelBtn.addEventListener('click', closeEditDialog);
+      if (editForm) editForm.addEventListener('submit', saveEdit);
+    }
+    load();
+  });
 })();

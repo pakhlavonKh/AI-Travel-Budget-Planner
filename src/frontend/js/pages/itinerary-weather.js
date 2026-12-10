@@ -143,6 +143,14 @@
         refresh();
       });
     }).observe(content, { childList: true, subtree: true });
+    window.addEventListener('atp:trip-updated', () => {
+      loadedFor = null;
+      weather = null;
+      loading = false;
+      const existing = document.getElementById('weather-card');
+      if (existing) existing.remove();
+      refresh();
+    });
   }
 
   document.addEventListener('DOMContentLoaded', start);

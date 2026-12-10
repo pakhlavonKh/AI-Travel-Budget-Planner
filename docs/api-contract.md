@@ -102,7 +102,7 @@ Validation errors (`422`) additionally include per-field errors:
 | `title` | string | 1–150 chars |
 | `description` | string | 1–1000 chars |
 | `category` | string | `category` enum |
-| `cost` | number | `>= 0`; **total for the whole group** in trip currency |
+| `cost` | number | `>= 0`, `<= 9999999999.99`; **total for the whole group** in trip currency |
 | `location` | string | 0–200 chars (place / neighbourhood) |
 | `sort_order` | integer | `>= 0`, order within the day |
 
@@ -133,8 +133,10 @@ Validation errors (`422`) additionally include per-field errors:
   "includes_accommodation": true,
   "cost_basis": "destination_profile",
   "cost_profile": "Rome",
-  "exchange_rate": null,
-  "exchange_rate_timestamp": null,
+  "exchange_rate": 0.9213,
+  "exchange_rate_timestamp": "2026-12-09T00:00:00Z",
+  "exchange_rate_source": "ecb_frankfurter",
+  "exchange_rate_base": "USD",
   "notes": "Estimates exclude international flights and travel insurance."
 }
 ```
@@ -394,9 +396,9 @@ Provider failure (timeout, 4xx/5xx, unknown place, malformed data):
 
 When `src/frontend/js/api.js` is merged into `main`, its `MockStorage` must be updated to:
 
-- [ ] Return `{ token, token_type, user }` from register/login
-- [ ] Use `snake_case` field names from §2
-- [ ] Use the single `category` enum (§1.1) for both activities and `budget_breakdown`
-- [ ] Use `budget_breakdown` (array of 5) instead of category-name-keyed objects
-- [ ] Use `period` values `Morning` / `Afternoon` / `Evening`
-- [ ] Use the `interest` enum values for checkboxes in `create-trip.html` and `profile.html`
+- [x] Return `{ token, token_type, user }` from register/login
+- [x] Use `snake_case` field names from §2
+- [x] Use the single `category` enum (§1.1) for both activities and `budget_breakdown`
+- [x] Use `budget_breakdown` (array of 5) instead of category-name-keyed objects
+- [x] Use `period` values `Morning` / `Afternoon` / `Evening`
+- [x] Use the `interest` enum values for checkboxes in `create-trip.html` and `profile.html`

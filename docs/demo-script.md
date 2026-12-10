@@ -2,8 +2,8 @@
 
 **Total time:** ~15 min (12 min demo + 3 min Q&A) · **Presenters:** Student 1–4 (see roles in README)
 
-> Before the demo, `POST /api/itineraries/generate` and `/alternatives` must be merged and
-> working with a real `LLM_API_KEY`. Do one full rehearsal of the script on the presentation laptop.
+> Before the demo, ensure `.env` has a valid `LLM_API_KEY`, `LLM_MODEL`, and a 32+ character
+> `SECRET_KEY`. Do one full rehearsal of the script on the presentation laptop.
 
 ---
 
@@ -105,7 +105,7 @@ Talking points:
 
 > "LLM for creativity, backend for correctness: validated output, authoritative budget, tested end-to-end."
 
-Future work: map & routes, live flight/hotel/weather data, real-time exchange rates, PDF export and sharing.
+Future work: live flight and accommodation pricing data, and real-time collaborative editing.
 
 ## 4. Likely questions & short answers
 

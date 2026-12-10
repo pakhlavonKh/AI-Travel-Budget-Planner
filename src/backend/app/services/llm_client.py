@@ -277,8 +277,17 @@ def _setting(name: str, default: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+class _UnconfiguredLLMClient(LLMClient):
+    """Deferred error client so FastAPI validates auth/input before failing with 502."""
+
+    def complete(self, messages: Messages, *, json_mode: bool = True) -> str:
+        raise LLMNotConfiguredError()
+
+
 def get_llm_client() -> LLMClient:
     """Build the configured LLM client (use as a FastAPI dependency: Depends(get_llm_client))."""
+    if not settings.LLM_API_KEY or not settings.LLM_MODEL:
+        return _UnconfiguredLLMClient()
     return OpenAICompatibleClient(
         api_key=settings.LLM_API_KEY,
         model=settings.LLM_MODEL,

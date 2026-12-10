@@ -18,26 +18,28 @@ broken down into five cost categories.
 
 ## Features
 
-### Core MVP
+### Core & Extended Features
 
 | Feature | Description |
 |---|---|
 | Accounts | Register, log in (JWT), log out, view/update profile |
 | Preferences | Default currency and default travel interests per user |
 | Trip planning form | Destination, start/end dates, travelers, total budget, currency, pace, interests, notes |
-| AI itinerary generation | Day-by-day plan with `Morning` / `Afternoon` / `Evening` activities |
-| Itinerary validation | Backend checks JSON structure, day count, periods, categories, costs |
+| AI itinerary generation | Day-by-day plan with `Morning` / `Afternoon` / `Evening` activities (`POST /api/itineraries/generate`) |
+| Itinerary validation | Backend checks JSON structure, day count, periods, categories, costs (with single repair retry) |
 | Authoritative budgeting | Backend computes 5-category breakdown, estimated total, remaining budget, over-budget flag |
-| Saved trips | Create, list, view, update, delete trips |
-| Lower-cost alternative | Backend regenerates a cheaper plan and re-verifies the budget |
-| Estimate disclosure | Every plan states it is an estimate and what is / is not included (e.g. flights) |
+| Saved trips | Create, list, view, edit (with budget recalculation), delete trips |
+| Lower-cost alternative | Backend regenerates a cheaper plan and verifies reduced total (`POST /api/itineraries/alternatives`) |
+| Estimate disclosure | Every plan states it is an estimate, cost profile/basis, and what is / is not included |
+| Interactive map & routes | Leaflet + OpenStreetMap map with day-coloured pins, routes, and travel-time estimates |
+| Destination weather | Open-Meteo forecast, observed, or seasonal weather summary on the itinerary page |
+| Live exchange rates | Daily ECB reference rates via Frankfurter with cached/static fallback and cross-currency trip conversion |
+| PDF export & sharing | Print-ready PDF export and read-only shareable trip links (`GET /api/shared/{token}`) |
 
 ### Future Improvements
 
-- Interactive map and daily route visualization
-- Live flight, accommodation, and weather data
-- Real-time multi-currency conversion with exchange-rate timestamps
-- PDF export and collaborative trip sharing
+- Live flight and accommodation pricing data
+- Real-time collaborative editing on shared trips
 
 ## Technology Stack
 
@@ -95,21 +97,23 @@ The sum of the five categories always equals the trip's `estimated_total`.
 ├── src/
 │   ├── frontend/                 # HTML, CSS, vanilla JS (pages/, js/, css/)
 │   ├── backend/app/
-│   │   ├── api/routes/           # auth, users, trips
-│   │   ├── core/                 # config, constants, security (bcrypt + JWT)
+│   │   ├── api/routes/           # auth, users, trips, itineraries, weather, shares
+│   │   ├── core/                 # config, constants, exceptions, security (bcrypt + JWT)
 │   │   ├── db/                   # SQLAlchemy engine & session
-│   │   ├── models/               # ORM models
-│   │   ├── schemas/              # Pydantic v2 request/response schemas
-│   │   └── services/             # prompts, llm_client, itinerary_validator, budget_calculator
+│   │   ├── models/               # ORM models (User, Trip, TripShare, ItineraryDay, Activity)
+│   │   ├── schemas/              # Pydantic v2 request/response schemas (trip, alternatives, user)
+│   │   └── services/             # prompts, llm_client, itinerary_validator, alternatives,
+│   │                             # budget_calculator, exchange_rates, weather
 │   ├── database/
 │   │   ├── schema/               # base schema SQL
-│   │   ├── migrations/           # incremental migrations (optional)
+│   │   ├── migrations/           # incremental migrations (002_trip_shares.sql)
 │   │   ├── seed/                 # demo data + destination_costs.json
 │   │   └── manage.py             # init / migrate / seed / reset / status
-│   └── tests/                    # pytest suite
+│   └── tests/                    # pytest suite (isolated SQLite & mocked LLM/FX/weather)
 ├── .env.example
 ├── .gitignore
 ├── package.json
+├── pytest.ini
 └── README.md
 ```
 
@@ -128,6 +132,9 @@ Base URL: `http://127.0.0.1:8000/api` · interactive docs at `/docs` · full con
 | `GET /trips/{id}` · `PUT /trips/{id}` · `DELETE /trips/{id}` | Bearer | Owner-only trip access (others get `404`) |
 | `POST /itineraries/generate` | Bearer | AI itinerary generation (see contract §3.4) |
 | `POST /itineraries/alternatives` | Bearer | Lower-cost alternative (see contract §3.4) |
+| `GET /trips/{id}/weather` | Bearer | Destination weather forecast / seasonal summary (see contract §3.5) |
+| `POST /trips/{id}/share` · `GET /trips/{id}/share` · `DELETE /trips/{id}/share` | Bearer | Create / check / revoke read-only share link (see contract §3.6) |
+| `GET /shared/{token}` | – | Read-only shared trip view (see contract §3.6) |
 
 Errors always use `{ "detail": "..." }`; LLM failures map to `502` / timeouts to `504`.
 
@@ -151,8 +158,9 @@ cp .env.example .env
 | `LLM_MODEL` | Model used for itinerary generation |
 | `LLM_BASE_URL` | *(optional)* OpenAI-compatible endpoint, default `https://api.openai.com/v1` (e.g. Groq, OpenRouter, Gemini OpenAI-compat, local Ollama) |
 | `LLM_TIMEOUT_SECONDS` / `LLM_MAX_RETRIES` | *(optional)* default `45` s / `2` retries with exponential backoff |
-| `SECRET_KEY` | Secret used to sign JWTs |
+| `SECRET_KEY` | Secret used to sign JWTs (must be >= 32 characters and not a placeholder) |
 | `CORS_ORIGINS` | Comma-separated allowed frontend origins |
+| `LIVE_EXCHANGE_RATES` | *(optional)* `true` (default) to use ECB rates via Frankfurter, `false` for static fallback rates |
 
 ### Database
 
@@ -208,6 +216,7 @@ Then open <http://127.0.0.1:5500/>.
 
 If the backend is not reachable, the frontend switches to **Demo mode** (badge in the navbar)
 and stores data only in the browser, so the UI can still be shown without a server.
+You can also pass `?mock=1` to force Demo mode for a tab session, or `?mock=0` to return to live mode.
 
 ### Quick start (all together)
 
@@ -234,8 +243,16 @@ mocked LLM (`FakeLLMClient` / `httpx.MockTransport`).
 | `test_validation.py` | Input validation & date rules |
 | `test_auth.py` | Registration, bcrypt hashing, login, JWT `401` cases |
 | `test_trips_crud.py` | Trips CRUD lifecycle and cross-user isolation |
-| `test_budget_calculator.py` | Category totals, variance, scaling, fallback, lower-cost logic |
+| `test_budget_calculator.py` | Category totals, variance, scaling, fallback, `compute_budget_status`, lower-cost logic |
+| `test_budget_scaling.py` | Traveler/duration/pace scaling, alias resolution, disclosures |
 | `test_llm_integration.py` | LLM JSON parsing, itinerary validation, timeouts / `429` / `5xx`, no key leaks |
+| `test_itineraries_api.py` | `POST /api/itineraries/generate` auth, validation, single repair, 502/504, save flow |
+| `test_alternatives.py` | `POST /api/itineraries/alternatives` retry, strict reduction, 404/422/502, isolation |
+| `test_exchange_rates.py` | Frankfurter FX adapter, caching, static fallback, cross-currency trip updates |
+| `test_weather.py` | Open-Meteo geocoding, forecast/observed/seasonal weather, error resilience |
+| `test_trip_sharing.py` | Read-only share token hashing, rotation, revocation, permission checks |
+| `test_security_hardening.py` | Secret key validation, cost overflow bounds, security headers, CSP |
+| `test_test_harness.py` | Transaction-isolated DB & fake LLM harness smoke tests |
 | `test_integration_flow.py` | End-to-end flow: register → generate → save → edit → lower-cost → delete |
 
 Run the end-to-end flow against PostgreSQL (use a disposable database, tables are dropped):
