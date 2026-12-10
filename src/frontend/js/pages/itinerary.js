@@ -72,6 +72,31 @@
     return '<h2 style="font-size:1.25rem;">Budget breakdown</h2><div class="grid grid-5" style="margin-bottom:1.25rem;">' + cards.join('') + '</div>';
   }
 
+  const FX_SOURCES = {
+    ecb_frankfurter: 'European Central Bank reference rate (via Frankfurter)',
+    ecb_frankfurter_cached: 'last available European Central Bank rate (live rates temporarily unavailable)',
+    static_fallback: 'built-in reference rate (live rates unavailable)',
+  };
+
+  /** "Exchange rate: 1 USD = 0.9213 EUR · <source>, <date>" (Issue #36). */
+  function exchangeRateNote(m, currency) {
+    const cur = m.currency || currency;
+    const base = m.exchange_rate_base || 'USD';
+    if (!m.exchange_rate || cur === base) return '';
+    const rate = Number(m.exchange_rate);
+    const digits = rate >= 100 ? 2 : 4;
+    let when = '';
+    if (m.exchange_rate_timestamp) {
+      const d = new Date(m.exchange_rate_timestamp);
+      if (!Number.isNaN(d.getTime())) {
+        when = ', ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+      }
+    }
+    const source = FX_SOURCES[m.exchange_rate_source] || 'reference rate';
+    return 'Exchange rate used: <strong>1 ' + esc(base) + ' = ' + esc(rate.toFixed(digits)) + ' ' + esc(cur) + '</strong> &middot; ' +
+      esc(source) + esc(when) + '. Destination baseline costs are converted from USD.';
+  }
+
   function disclaimer(t) {
     const m = t.budget_metadata || {};
     const items = [
@@ -79,6 +104,8 @@
       m.includes_flights ? 'Flights are included.' : 'International flights are <strong>not</strong> included.',
       m.includes_accommodation === false ? 'Accommodation is not included.' : 'Accommodation is included.',
     ];
+    const fx = exchangeRateNote(m, t.currency);
+    if (fx) items.push(fx);
     if (m.notes) items.push(esc(m.notes));
     return (
       '<div class="disclaimer" style="margin-bottom:2rem;">' +

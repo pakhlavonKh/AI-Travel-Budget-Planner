@@ -6,10 +6,13 @@ import json
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 
 from app.core.config import REPO_ROOT
 from app.core.constants import CATEGORIES
+
+if TYPE_CHECKING:
+    from app.services.exchange_rates import RateSnapshot
 
 DESTINATION_COSTS_PATH = REPO_ROOT / "src" / "database" / "seed" / "destination_costs.json"
 DEFAULT_EXCHANGE_RATES: dict[str, str] = {
@@ -96,8 +99,13 @@ def calculate_trip_budget(
     pace: str,
     is_lower_cost_variant: bool,
     activities: Iterable[ActivityCostItem],
+    exchange_rates: RateSnapshot | None = None,
 ) -> BudgetCalculationResult:
-    """Compute authoritative 5-category totals, estimated_total, and metadata."""
+    """Compute authoritative 5-category totals, estimated_total, and metadata.
+
+    `exchange_rates` (USD -> currency) overrides the static rates from destination_costs.json;
+    its source and timestamp are disclosed in the metadata.
+    """
     data = load_destination_costs()
     profile, cost_basis = _match_destination_profile(destination, data)
 
@@ -105,8 +113,15 @@ def calculate_trip_budget(
     tiers = profile.get("tiers", {})
     tier_rates = tiers.get(tier) or tiers.get("medium") or {}
 
-    rates_map = data.get("exchange_rates_from_usd", DEFAULT_EXCHANGE_RATES)
-    exchange_rate = Decimal(str(rates_map.get(currency, DEFAULT_EXCHANGE_RATES.get(currency, "1.0"))))
+    if exchange_rates is not None:
+        exchange_rate = exchange_rates.rate(currency)
+        rate_timestamp = exchange_rates.timestamp
+        rate_source = exchange_rates.source
+    else:
+        rates_map = data.get("exchange_rates_from_usd", DEFAULT_EXCHANGE_RATES)
+        exchange_rate = Decimal(str(rates_map.get(currency, DEFAULT_EXCHANGE_RATES.get(currency, "1.0"))))
+        rate_timestamp = data.get("exchange_rate_timestamp")
+        rate_source = "static_fallback"
 
     pace_map = data.get("pace_multipliers", {"relaxed": 0.85, "balanced": 1.0, "fast": 1.2})
     pace_factor = Decimal(str(pace_map.get(pace, 1.0)))
@@ -156,7 +171,9 @@ def calculate_trip_budget(
         "cost_basis": cost_basis,
         "cost_profile": profile.get("name"),
         "exchange_rate": float(exchange_rate),
-        "exchange_rate_timestamp": data.get("exchange_rate_timestamp"),
+        "exchange_rate_timestamp": rate_timestamp,
+        "exchange_rate_source": rate_source,
+        "exchange_rate_base": "USD",
         "notes": str(
             disclosures.get(
                 "notes",

@@ -141,6 +141,20 @@ Validation errors (`422`) additionally include per-field errors:
 
 `cost_basis` is `destination_profile` or `regional_fallback`.
 
+Exchange-rate disclosure (Issue #36): all destination baselines are stored in USD and converted with
+`exchange_rate` (units of `currency` per 1 `exchange_rate_base`, always `USD`).
+
+| Field | Meaning |
+|---|---|
+| `exchange_rate_source` | `ecb_frankfurter` (live ECB reference rate), `ecb_frankfurter_cached` (last live rate, API temporarily down) or `static_fallback` (built-in rate from `destination_costs.json`) |
+| `exchange_rate_timestamp` | Date the rate is valid for (ISO 8601) |
+
+Rates are fetched at most every 6 hours from `https://api.frankfurter.dev/v1/latest?base=USD`.
+If live rates are unavailable the budget is still calculated (cached or static rates) and the
+source says so. `PUT /api/trips/{id}` with a new `currency` converts existing activity costs and
+`budget_total` (unless supplied in the same request) with the same snapshot, so totals stay
+consistent; amounts are rounded per item to the currency's minor unit.
+
 ### 2.7 Pace rules
 
 | `pace` | Activities per day |

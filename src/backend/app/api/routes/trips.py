@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date as dt_date
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
@@ -21,7 +22,8 @@ from app.schemas.trip import (
     TripSummaryRead,
     TripUpdateRequest,
 )
-from app.services.budget_calculator import ActivityCostItem, calculate_trip_budget
+from app.services.budget_calculator import ActivityCostItem, calculate_trip_budget, quantize_money
+from app.services.exchange_rates import RateSnapshot, current_rates
 
 router = APIRouter(prefix="/trips", tags=["trips"])
 
@@ -78,8 +80,9 @@ def _build_day_models(day_inputs: list[ItineraryDayInput]) -> list[ItineraryDay]
     return days
 
 
-def _apply_recalculated_budget(trip: Trip, db: Session) -> None:
+def _apply_recalculated_budget(trip: Trip, db: Session, rates: RateSnapshot | None = None) -> None:
     """Recalculate 5-category breakdown, estimated_total, and metadata on `trip`."""
+    rates = rates or current_rates()
     cost_items = [
         ActivityCostItem(category=act.category, cost=act.cost)
         for day in trip.days
@@ -93,6 +96,7 @@ def _apply_recalculated_budget(trip: Trip, db: Session) -> None:
         pace=trip.pace,
         is_lower_cost_variant=trip.is_lower_cost_variant,
         activities=cost_items,
+        exchange_rates=rates,
     )
     trip.estimated_total = result.estimated_total
     trip.budget_metadata = result.metadata
@@ -219,8 +223,6 @@ def update_trip(
         trip.travelers_count = payload.travelers_count
     if "budget_total" in fields and payload.budget_total is not None:
         trip.budget_total = payload.budget_total
-    if "currency" in fields and payload.currency is not None:
-        trip.currency = payload.currency
     if "pace" in fields and payload.pace is not None:
         trip.pace = payload.pace
     if "interests" in fields and payload.interests is not None:
@@ -230,12 +232,29 @@ def update_trip(
     if "status" in fields and payload.status is not None:
         trip.status = payload.status
 
+    rates = current_rates()
+    old_currency = trip.currency
+    new_currency = payload.currency if "currency" in fields and payload.currency else old_currency
+    if new_currency != old_currency:
+        # Switching currency: convert existing amounts so totals stay consistent (Issue #36).
+        factor = rates.cross_rate(old_currency, new_currency)
+        if "days" not in fields or payload.days is None:
+            for day in trip.days:
+                for act in day.activities:
+                    act.cost = quantize_money(Decimal(act.cost) * factor, new_currency)
+        if "budget_total" not in fields or payload.budget_total is None:
+            minimum = Decimal("1") if new_currency == "JPY" else Decimal("0.01")
+            trip.budget_total = max(
+                quantize_money(Decimal(trip.budget_total) * factor, new_currency), minimum
+            )
+        trip.currency = new_currency
+
     if "days" in fields and payload.days is not None:
         trip.days.clear()
         db.flush()
         trip.days.extend(_build_day_models(payload.days))
 
-    _apply_recalculated_budget(trip, db)
+    _apply_recalculated_budget(trip, db, rates)
     db.commit()
 
     updated = _get_owned_trip(db, trip.id, current_user.id, include_days=True)
