@@ -1,0 +1,121 @@
+# Continuous integration for AI Travel Planner (Issue #33)
+# Runs on every pull request to main and every push to main.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Dummy values only - CI never calls a real LLM (tests use FakeLLMClient / MockTransport).
+  SECRET_KEY: ci-only-secret-key-not-used-in-production-0123456789
+  LLM_API_KEY: ""
+  LLM_MODEL: ""
+
+jobs:
+  lint:
+    name: Lint (ruff + JS syntax)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ruff
+        run: pip install ruff
+      - name: Ruff (syntax errors, undefined names, unused imports)
+        run: ruff check src --select E9,F --output-format=github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: JavaScript syntax check
+        run: |
+          for f in src/frontend/js/*.js src/frontend/js/pages/*.js; do
+            node --check "$f"
+          done
+
+  tests:
+    name: pytest (Python ${{ matrix.python-version }}, SQLite)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: src/backend/requirements.txt
+      - name: Install dependencies
+        run: pip install -r src/backend/requirements.txt
+      - name: Run test suite
+        run: pytest src/tests/ -q
+
+  postgres:
+    name: PostgreSQL integration (schema + seed + API smoke test)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/ai_travel_planner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src/backend/requirements.txt
+      - name: Install dependencies
+        run: pip install -r src/backend/requirements.txt
+
+      - name: Apply schema, migrations and seed data
+        run: python src/database/manage.py --driver psycopg init
+
+      - name: Integration flow test on PostgreSQL
+        env:
+          INTEGRATION_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/ai_travel_planner_test
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE ai_travel_planner_test;"
+          pytest src/tests/test_integration_flow.py -v
+
+      - name: API smoke test against the seeded database
+        run: |
+          uvicorn app.main:app --app-dir src/backend --port 8000 > uvicorn.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/api/health && break
+            sleep 1
+          done
+          TOKEN=$(curl -sf -X POST http://127.0.0.1:8000/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"traveler@example.com","password":"password123"}' \
+            | python -c "import sys, json; print(json.load(sys.stdin)['token'])")
+          curl -sf http://127.0.0.1:8000/api/trips -H "Authorization: Bearer $TOKEN" \
+            | python -c "import sys, json; trips = json.load(sys.stdin); assert trips, 'seed trip missing'; print('Seeded trips:', [t['destination'] for t in trips])"
+
+      - name: Show API log on failure
+        if: failure()
+        run: cat uvicorn.log || true
