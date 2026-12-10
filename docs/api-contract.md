@@ -321,6 +321,43 @@ source plan. To persist it the frontend calls `PUT /api/trips/{id}` (replace) or
 `POST /api/trips` (save as new).
 Errors: `404` trip not found, `422`, `502`, `504`. Frontend timeout: **60 s**.
 
+### 3.5 Weather (Issue #35)
+
+#### `GET /api/trips/{id}/weather`
+
+Owner only (`401` / `404` like other trip routes). Always `200` for an owned trip.
+Data from Open-Meteo (no API key). Informational only: **never changes the budget**.
+
+| `kind` | When | `is_estimate` |
+|---|---|---|
+| `forecast` | all trip days within the next 16 days | `true` |
+| `observed` | trip finished (recorded weather) | `false` |
+| `seasonal` | otherwise: average of the same dates in the previous 2 years | `true` |
+
+```json
+{
+  "available": true,
+  "source": "open-meteo",
+  "kind": "seasonal",
+  "is_estimate": true,
+  "location": { "name": "Rome", "country": "Italy", "latitude": 41.89, "longitude": 12.48 },
+  "days": [
+    { "date": "2027-06-01", "temp_max": 28.4, "temp_min": 17.9, "precipitation_mm": 0.0,
+      "precipitation_probability": 0, "weather_code": 1, "description": "Mainly clear" }
+  ],
+  "summary": { "avg_temp_max": 28.4, "avg_temp_min": 17.9, "rainy_days": 0,
+               "text": "Typical weather for these dates (...): 18–28 °C, little or no rain expected",
+               "tips": [] },
+  "fetched_at": "2026-12-10T09:00:00Z"
+}
+```
+
+Provider failure (timeout, 4xx/5xx, unknown place, malformed data):
+
+```json
+{ "available": false, "reason": "Weather service unreachable", "is_estimate": true }
+```
+
 ---
 
 ## 4. Frontend Mock Alignment Checklist
