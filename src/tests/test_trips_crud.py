@@ -74,6 +74,20 @@ def test_update_trip_fields_and_recalculate(client, user_a):
     assert updated["remaining_budget"] == round(3000 - updated["estimated_total"], 2)
 
 
+def test_update_pace_and_interests_recalculates_budget(client, user_a):
+    trip = _create(client, user_a["token"], pace="relaxed")
+    response = client.put(
+        f"/api/trips/{trip['id']}",
+        json={"pace": "fast", "interests": ["art", "nature"]},
+        headers=auth_headers(user_a["token"]),
+    )
+    assert response.status_code == 200
+    updated = response.json()
+    assert updated["pace"] == "fast"
+    assert updated["interests"] == ["art", "nature"]
+    assert updated["estimated_total"] > trip["estimated_total"]
+
+
 def test_update_dates_without_matching_days_is_rejected(client, user_a):
     trip = _create(client, user_a["token"], days=2)
     new_end = date.fromisoformat(trip["start_date"]) + timedelta(days=4)

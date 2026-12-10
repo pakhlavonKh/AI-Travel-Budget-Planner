@@ -1,0 +1,4 @@
+[tool.pyrefly]
+project-includes = ["src"]
+project-excludes = ["**/.venv/**"]
+search-path = ["src/backend", "src/tests"]

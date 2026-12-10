@@ -178,6 +178,33 @@
       if (el) el.innerHTML = '';
     },
 
+    setFieldError(input, errorEl, message) {
+      const err = typeof errorEl === 'string' ? document.getElementById(errorEl) : errorEl;
+      if (err) err.textContent = message || '';
+      if (input) {
+        input.classList.toggle('is-invalid', !!message);
+        if (message) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+      }
+    },
+
+    renderInterestChips(container, inputName = 'interests') {
+      if (!container) return;
+      container.innerHTML = '';
+      global.API.constants.INTERESTS.forEach((key) => {
+        const label = document.createElement('label');
+        label.className = 'chip';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.name = inputName;
+        input.value = key;
+        const span = document.createElement('span');
+        span.textContent = INTEREST_LABELS[key];
+        label.append(input, span);
+        container.appendChild(label);
+      });
+    },
+
     setLoading(button, loading, text) {
       if (!button) return;
       if (loading) {

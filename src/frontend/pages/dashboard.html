@@ -55,6 +55,16 @@
         </div>
       </div>
 
+      <div class="trip-filters" id="trip-filters" hidden>
+        <input class="input" type="search" id="search-trips" placeholder="Search by destination..." aria-label="Search trips by destination">
+        <select class="input" id="filter-status" aria-label="Filter trips by status">
+          <option value="all">All statuses</option>
+          <option value="planned">Planned</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+
       <div id="trips">
         <div class="loading-state"><span class="spinner" aria-hidden="true"></span> Loading your trips...</div>
       </div>

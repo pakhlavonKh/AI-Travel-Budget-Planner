@@ -71,7 +71,7 @@ def create_app() -> FastAPI:
             for err in exc.errors()
         ]
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": "Validation failed", "errors": errors},
         )
 
@@ -80,7 +80,7 @@ def create_app() -> FastAPI:
         _request: Request, exc: FieldValidationError
     ) -> JSONResponse:
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
                 "detail": "Validation failed",
                 "errors": [{"field": exc.field, "message": exc.message}],

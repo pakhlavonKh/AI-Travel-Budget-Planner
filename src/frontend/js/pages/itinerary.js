@@ -208,23 +208,31 @@
   }
 
   function setEditError(field, message) {
-    const input = document.getElementById('edit-' + field);
-    const error = document.getElementById('edit-' + field + '-error');
-    if (error) error.textContent = message;
-    if (input) input.classList.toggle('is-invalid', !!message);
+    Auth.setFieldError(document.getElementById('edit-' + field), 'edit-' + field + '-error', message);
   }
 
   function openEditDialog() {
     const dialog = document.getElementById('edit-trip-dialog');
     if (!dialog || !trip) return;
+    const interestsBox = document.getElementById('edit-interests');
+    if (interestsBox && !interestsBox.children.length) {
+      Auth.renderInterestChips(interestsBox, 'edit-interests');
+    }
     document.getElementById('edit-destination').value = trip.destination;
     document.getElementById('edit-start-date').value = trip.start_date;
     document.getElementById('edit-end-date').value = trip.end_date;
     document.getElementById('edit-travelers').value = trip.travelers_count;
     document.getElementById('edit-budget').value = trip.budget_total;
     document.getElementById('edit-currency').value = trip.currency;
+    document.getElementById('edit-pace').value = trip.pace || 'balanced';
     document.getElementById('edit-status').value = trip.status;
     document.getElementById('edit-notes').value = trip.notes || '';
+    if (interestsBox) {
+      const selected = new Set(trip.interests || []);
+      interestsBox.querySelectorAll('input').forEach((box) => {
+        box.checked = selected.has(box.value);
+      });
+    }
     Auth.clearAlert('edit-alert');
     ['destination', 'start-date', 'end-date', 'travelers', 'budget'].forEach((field) => setEditError(field, ''));
     dialog.showModal();
@@ -272,6 +280,8 @@
       end_date: document.getElementById('edit-end-date').value,
       travelers_count: Number(document.getElementById('edit-travelers').value),
       currency: newCurrency,
+      pace: document.getElementById('edit-pace').value,
+      interests: Array.from(document.querySelectorAll('#edit-interests input:checked')).map((i) => i.value),
       status: document.getElementById('edit-status').value,
       notes: document.getElementById('edit-notes').value.trim(),
     };
@@ -413,9 +423,12 @@
       activeDay = 'all';
       window.dispatchEvent(new CustomEvent('atp:trip-updated', { detail: trip }));
       render();
+      const savingsMsg = savings > 0
+        ? ' Estimated savings: ' + Auth.formatMoney(savings, trip.currency) + '.'
+        : '';
       Auth.showAlert(
         'alert',
-        'Lower-cost alternative saved as a new trip. Estimated savings: ' + Auth.formatMoney(savings, trip.currency) + '.',
+        'Lower-cost alternative saved as a new trip.' + savingsMsg,
         'success'
       );
       window.scrollTo({ top: 0, behavior: 'smooth' });

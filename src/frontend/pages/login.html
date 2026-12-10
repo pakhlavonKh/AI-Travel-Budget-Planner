@@ -35,16 +35,16 @@
       <form id="login-form" novalidate>
         <div class="form-group">
           <label for="email">Email</label>
-          <input class="input" type="email" id="email" name="email" autocomplete="email" required>
-          <div class="field-error" id="email-error"></div>
+          <input class="input" type="email" id="email" name="email" autocomplete="email" aria-describedby="email-error" required>
+          <div class="field-error" id="email-error" aria-live="polite"></div>
         </div>
         <div class="form-group">
           <label for="password">Password</label>
           <div class="input-group">
-            <input class="input" type="password" id="password" name="password" autocomplete="current-password" required>
+            <input class="input" type="password" id="password" name="password" autocomplete="current-password" aria-describedby="password-error" required>
             <button class="btn btn-sm" type="button" data-toggle-password="password" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
-          <div class="field-error" id="password-error"></div>
+          <div class="field-error" id="password-error" aria-live="polite"></div>
         </div>
         <button class="btn btn-primary btn-block" type="submit" id="submit-btn">Sign in</button>
       </form>

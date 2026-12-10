@@ -23,26 +23,17 @@
       budget_total: document.getElementById('budget_total'),
       currency: document.getElementById('currency'),
       notes: document.getElementById('notes'),
+      prompt: document.getElementById('prompt'),
     };
     const durationEl = document.getElementById('duration');
     const notesCount = document.getElementById('notes-count');
+    const promptCount = document.getElementById('prompt-count');
     const submit = document.getElementById('submit-btn');
     const overlay = document.getElementById('loading-overlay');
 
     // Interests chips
     const interestsBox = document.getElementById('interests');
-    API.constants.INTERESTS.forEach((key) => {
-      const label = document.createElement('label');
-      label.className = 'chip';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.name = 'interests';
-      input.value = key;
-      const span = document.createElement('span');
-      span.textContent = Auth.INTEREST_LABELS[key];
-      label.append(input, span);
-      interestsBox.appendChild(label);
-    });
+    Auth.renderInterestChips(interestsBox, 'interests');
 
     // Defaults from the user's profile (refreshed from backend if untouched by the user)
     let touchedCurrency = false;
@@ -95,11 +86,12 @@
     });
     f.end_date.addEventListener('change', updateDuration);
     f.notes.addEventListener('input', () => (notesCount.textContent = f.notes.value.length));
+    if (f.prompt && promptCount) {
+      f.prompt.addEventListener('input', () => (promptCount.textContent = f.prompt.value.length));
+    }
 
     function setError(name, message) {
-      const el = document.getElementById(name + '-error');
-      if (el) el.textContent = message;
-      if (f[name]) f[name].classList.toggle('is-invalid', !!message);
+      Auth.setFieldError(f[name], name + '-error', message);
     }
 
     function validate() {
@@ -137,6 +129,7 @@
         pace: form.querySelector('input[name="pace"]:checked').value,
         interests: Array.from(form.querySelectorAll('input[name="interests"]:checked')).map((i) => i.value),
         notes: f.notes.value.trim(),
+        prompt: f.prompt ? f.prompt.value.trim() : '',
       };
 
       Auth.setLoading(submit, true, 'Generating...');

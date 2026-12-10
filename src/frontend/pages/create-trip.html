@@ -35,20 +35,20 @@
       <form id="trip-form" class="card" novalidate>
         <div class="form-group">
           <label for="destination">Destination</label>
-          <input class="input" type="text" id="destination" name="destination" placeholder="e.g. Rome, Italy" maxlength="100" required>
-          <div class="field-error" id="destination-error"></div>
+          <input class="input" type="text" id="destination" name="destination" placeholder="e.g. Rome, Italy" maxlength="100" aria-describedby="destination-error" required>
+          <div class="field-error" id="destination-error" aria-live="polite"></div>
         </div>
 
         <div class="form-row form-row-3">
           <div class="form-group">
             <label for="start_date">Start date</label>
-            <input class="input" type="date" id="start_date" name="start_date" required>
-            <div class="field-error" id="start_date-error"></div>
+            <input class="input" type="date" id="start_date" name="start_date" aria-describedby="start_date-error" required>
+            <div class="field-error" id="start_date-error" aria-live="polite"></div>
           </div>
           <div class="form-group">
             <label for="end_date">End date</label>
-            <input class="input" type="date" id="end_date" name="end_date" required>
-            <div class="field-error" id="end_date-error"></div>
+            <input class="input" type="date" id="end_date" name="end_date" aria-describedby="end_date-error" required>
+            <div class="field-error" id="end_date-error" aria-live="polite"></div>
           </div>
           <div class="form-group">
             <span class="label">Duration</span>
@@ -59,13 +59,13 @@
         <div class="form-row form-row-3">
           <div class="form-group">
             <label for="travelers_count">Travelers</label>
-            <input class="input" type="number" id="travelers_count" name="travelers_count" min="1" max="30" value="1" required>
-            <div class="field-error" id="travelers_count-error"></div>
+            <input class="input" type="number" id="travelers_count" name="travelers_count" min="1" max="30" value="1" aria-describedby="travelers_count-error" required>
+            <div class="field-error" id="travelers_count-error" aria-live="polite"></div>
           </div>
           <div class="form-group">
             <label for="budget_total">Total budget</label>
-            <input class="input" type="number" id="budget_total" name="budget_total" min="1" step="any" placeholder="1500" required>
-            <div class="field-error" id="budget_total-error"></div>
+            <input class="input" type="number" id="budget_total" name="budget_total" min="1" step="any" placeholder="1500" aria-describedby="budget_total-error" required>
+            <div class="field-error" id="budget_total-error" aria-live="polite"></div>
           </div>
           <div class="form-group">
             <label for="currency">Currency</label>
@@ -98,6 +98,12 @@
           <label for="notes">Notes <span class="text-muted">(optional)</span></label>
           <textarea class="input" id="notes" name="notes" maxlength="1000" placeholder="e.g. We prefer walking tours and vegetarian restaurants."></textarea>
           <div class="hint"><span id="notes-count">0</span>/1000</div>
+        </div>
+
+        <div class="form-group">
+          <label for="prompt">Custom AI instructions <span class="text-muted">(optional)</span></label>
+          <textarea class="input" id="prompt" name="prompt" maxlength="1000" placeholder="e.g. Keep mornings slow and include a sunset viewpoint."></textarea>
+          <div class="hint"><span id="prompt-count">0</span>/1000</div>
         </div>
 
         <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">

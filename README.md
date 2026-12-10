@@ -254,6 +254,7 @@ mocked LLM (`FakeLLMClient` / `httpx.MockTransport`).
 | `test_security_hardening.py` | Secret key validation, cost overflow bounds, security headers, CSP |
 | `test_test_harness.py` | Transaction-isolated DB & fake LLM harness smoke tests |
 | `test_integration_flow.py` | End-to-end flow: register → generate → save → edit → lower-cost → delete |
+| `test_frontend.mjs` | Frontend `Auth` helpers & `MockStorage` client flows (`npm test`) |
 
 Run the end-to-end flow against PostgreSQL (use a disposable database, tables are dropped):
 

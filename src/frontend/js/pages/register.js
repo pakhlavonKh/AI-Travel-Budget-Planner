@@ -12,8 +12,7 @@
     const submit = document.getElementById('submit-btn');
 
     function setError(input, message) {
-      document.getElementById(input.id + '-error').textContent = message;
-      input.classList.toggle('is-invalid', !!message);
+      Auth.setFieldError(input, input.id + '-error', message);
     }
 
     function validate() {

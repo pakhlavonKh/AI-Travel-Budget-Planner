@@ -31,30 +31,30 @@
       <form id="register-form" novalidate>
         <div class="form-group">
           <label for="name">Full name</label>
-          <input class="input" type="text" id="name" name="name" autocomplete="name" maxlength="100" required>
-          <div class="field-error" id="name-error"></div>
+          <input class="input" type="text" id="name" name="name" autocomplete="name" maxlength="100" aria-describedby="name-error" required>
+          <div class="field-error" id="name-error" aria-live="polite"></div>
         </div>
         <div class="form-group">
           <label for="email">Email</label>
-          <input class="input" type="email" id="email" name="email" autocomplete="email" required>
-          <div class="field-error" id="email-error"></div>
+          <input class="input" type="email" id="email" name="email" autocomplete="email" aria-describedby="email-error" required>
+          <div class="field-error" id="email-error" aria-live="polite"></div>
         </div>
         <div class="form-group">
           <label for="password">Password</label>
           <div class="input-group">
-            <input class="input" type="password" id="password" name="password" autocomplete="new-password" minlength="6" maxlength="128" required>
+            <input class="input" type="password" id="password" name="password" autocomplete="new-password" minlength="6" maxlength="128" aria-describedby="password-hint password-error" required>
             <button class="btn btn-sm" type="button" data-toggle-password="password" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
-          <div class="hint">At least 6 characters.</div>
-          <div class="field-error" id="password-error"></div>
+          <div class="hint" id="password-hint">At least 6 characters.</div>
+          <div class="field-error" id="password-error" aria-live="polite"></div>
         </div>
         <div class="form-group">
           <label for="confirm">Confirm password</label>
           <div class="input-group">
-            <input class="input" type="password" id="confirm" name="confirm" autocomplete="new-password" required>
+            <input class="input" type="password" id="confirm" name="confirm" autocomplete="new-password" aria-describedby="confirm-error" required>
             <button class="btn btn-sm" type="button" data-toggle-password="confirm" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
-          <div class="field-error" id="confirm-error"></div>
+          <div class="field-error" id="confirm-error" aria-live="polite"></div>
         </div>
         <button class="btn btn-primary btn-block" type="submit" id="submit-btn">Create account</button>
       </form>

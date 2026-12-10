@@ -193,3 +193,47 @@ def test_generate_returns_502_when_llm_unconfigured(client, user_a):
     )
     assert res.status_code == 502
     assert "not configured" in res.json()["detail"].lower()
+
+
+def test_generate_supports_relaxed_pace_and_prompt(client, user_a):
+    relaxed_plan = {
+        "days": [
+            {
+                "day_number": n,
+                "title": f"Relaxed Day {n}",
+                "activities": [
+                    {
+                        "period": "Morning",
+                        "title": "Coffee & Walk",
+                        "description": "Slow morning",
+                        "category": "Food",
+                        "cost": 15,
+                        "location": "Monti",
+                    },
+                    {
+                        "period": "Evening",
+                        "title": "Sunset View",
+                        "description": "Pincio Terrace",
+                        "category": "Attractions & Activities",
+                        "cost": 0,
+                        "location": "Villa Borghese",
+                    },
+                ],
+            }
+            for n in (1, 2)
+        ]
+    }
+    fake = FakeLLMClient(relaxed_plan)
+    client.app.dependency_overrides[get_llm_client] = lambda: fake
+    try:
+        res = client.post(
+            "/api/itineraries/generate",
+            json=_request_payload(pace="relaxed", prompt="Keep mornings slow and scenic"),
+            headers=auth_headers(user_a["token"]),
+        )
+    finally:
+        client.app.dependency_overrides.pop(get_llm_client, None)
+
+    assert res.status_code == 200, res.text
+    assert res.json()["pace"] == "relaxed"
+    assert "Keep mornings slow and scenic" in fake.calls[0][1]["content"]

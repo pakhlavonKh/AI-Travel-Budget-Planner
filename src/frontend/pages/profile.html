@@ -37,13 +37,13 @@
         <div class="form-row">
           <div class="form-group">
             <label for="name">Full name</label>
-            <input class="input" type="text" id="name" name="name" autocomplete="name" maxlength="100" required>
-            <div class="field-error" id="name-error"></div>
+            <input class="input" type="text" id="name" name="name" autocomplete="name" maxlength="100" aria-describedby="name-error" required>
+            <div class="field-error" id="name-error" aria-live="polite"></div>
           </div>
           <div class="form-group">
             <label for="email">Email</label>
-            <input class="input" type="email" id="email" name="email" autocomplete="email" required>
-            <div class="field-error" id="email-error"></div>
+            <input class="input" type="email" id="email" name="email" autocomplete="email" aria-describedby="email-error" required>
+            <div class="field-error" id="email-error" aria-live="polite"></div>
           </div>
         </div>
 

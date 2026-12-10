@@ -4,7 +4,7 @@
   "private": true,
   "description": "AI Travel Planner application",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test src/tests/test_frontend.mjs"
   },
   "keywords": [],
   "author": "",

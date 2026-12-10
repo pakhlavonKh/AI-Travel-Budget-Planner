@@ -12,18 +12,7 @@
     const interestsBox = document.getElementById('interests');
     const submit = document.getElementById('submit-btn');
 
-    API.constants.INTERESTS.forEach((key) => {
-      const label = document.createElement('label');
-      label.className = 'chip';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.name = 'interests';
-      input.value = key;
-      const span = document.createElement('span');
-      span.textContent = Auth.INTEREST_LABELS[key];
-      label.append(input, span);
-      interestsBox.appendChild(label);
-    });
+    Auth.renderInterestChips(interestsBox, 'interests');
 
     function fill(u) {
       name.value = u.name || '';
@@ -35,8 +24,7 @@
     }
 
     function setError(input, message) {
-      document.getElementById(input.id + '-error').textContent = message;
-      input.classList.toggle('is-invalid', !!message);
+      Auth.setFieldError(input, input.id + '-error', message);
     }
 
     fill(user);

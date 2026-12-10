@@ -53,7 +53,9 @@
     );
   }
 
-  function renderTrips(trips) {
+  function renderTrips(list) {
+    const filters = document.getElementById('trip-filters');
+    if (filters) filters.hidden = trips.length === 0;
     const container = document.getElementById('trips');
     if (!trips.length) {
       container.innerHTML =
@@ -65,16 +67,41 @@
         '</div>';
       return;
     }
-    container.innerHTML = '<div class="grid grid-3">' + trips.map(tripCard).join('') + '</div>';
+    if (!list.length) {
+      container.innerHTML =
+        '<div class="card empty-state">' +
+          '<h2>No matching trips</h2>' +
+          '<p class="text-muted">Try another destination or status filter.</p>' +
+          '<button type="button" class="btn btn-secondary" id="clear-filters-btn">Clear filters</button>' +
+        '</div>';
+      document.getElementById('clear-filters-btn').addEventListener('click', () => {
+        document.getElementById('search-trips').value = '';
+        document.getElementById('filter-status').value = 'all';
+        applyFilters();
+      });
+      return;
+    }
+    container.innerHTML = '<div class="grid grid-3">' + list.map(tripCard).join('') + '</div>';
   }
 
   let trips = [];
+
+  function applyFilters() {
+    const query = (document.getElementById('search-trips')?.value || '').trim().toLowerCase();
+    const status = document.getElementById('filter-status')?.value || 'all';
+    const filtered = trips.filter((t) => {
+      const matchDest = !query || String(t.destination || '').toLowerCase().includes(query);
+      const matchStatus = status === 'all' || t.status === status;
+      return matchDest && matchStatus;
+    });
+    renderTrips(filtered);
+  }
 
   async function load() {
     try {
       trips = await API.trips.list();
       renderStats(trips);
-      renderTrips(trips);
+      applyFilters();
     } catch (err) {
       document.getElementById('trips').innerHTML = '';
       Auth.showAlert('alert', Auth.handleError(err), 'error');
@@ -84,6 +111,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('greeting').textContent = 'Hi, ' + user.name.split(' ')[0];
+    document.getElementById('search-trips')?.addEventListener('input', applyFilters);
+    document.getElementById('filter-status')?.addEventListener('change', applyFilters);
 
     // Two-step inline delete confirmation (no blocking browser dialogs).
     document.getElementById('trips').addEventListener('click', async (e) => {
@@ -105,7 +134,7 @@
         await API.trips.remove(btn.dataset.delete);
         trips = trips.filter((t) => String(t.id) !== btn.dataset.delete);
         renderStats(trips);
-        renderTrips(trips);
+        applyFilters();
         Auth.showAlert('alert', 'Trip to ' + btn.dataset.name + ' deleted.', 'success');
       } catch (err) {
         Auth.setLoading(btn, false);
