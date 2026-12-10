@@ -1,8 +1,10 @@
 (function () {
   'use strict';
 
-  const user = Auth.requireAuth();
-  if (!user) return;
+  // `?share=<token>` opens a read-only shared trip without signing in (Issue #37).
+  const shareToken = new URLSearchParams(location.search).get('share');
+  const readOnly = Boolean(shareToken);
+  if (!readOnly && !Auth.requireAuth()) return;
 
   const esc = Auth.escapeHtml;
   const money = (amount, currency) => esc(Auth.formatMoney(amount, currency));
@@ -13,11 +15,22 @@
 
   function header(t) {
     const variant = t.is_lower_cost_variant ? ' <span class="badge badge-warning">Lower-cost alternative</span>' : '';
+    const sharedBadge = readOnly ? ' <span class="badge">Shared &middot; read-only</span>' : '';
+    const ownerActions = readOnly
+      ? ''
+      : '<button type="button" class="btn btn-secondary" id="share-btn">' +
+          '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>' +
+          'Share' +
+        '</button>' +
+        '<button type="button" class="btn btn-secondary" id="lower-cost-btn">' +
+          '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>' +
+          'Find a lower-cost alternative' +
+        '</button>';
     const interests = (t.interests || []).map((i) => esc(Auth.INTEREST_LABELS[i] || i)).join(', ');
     return (
       '<div class="page-header">' +
         '<div>' +
-          '<h1>' + esc(t.destination) + variant + '</h1>' +
+          '<h1>' + esc(t.destination) + variant + sharedBadge + '</h1>' +
           '<div class="trip-meta" style="margin-top:0.35rem;">' +
             '<span>' + esc(Auth.formatDate(t.start_date)) + ' &ndash; ' + esc(Auth.formatDate(t.end_date)) + '</span>' +
             '<span>' + esc(t.duration_days) + (t.duration_days === 1 ? ' day' : ' days') + '</span>' +
@@ -26,11 +39,15 @@
             (interests ? '<span>Interests: ' + interests + '</span>' : '') +
           '</div>' +
         '</div>' +
-        '<button type="button" class="btn btn-secondary" id="lower-cost-btn">' +
-          '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>' +
-          'Find a lower-cost alternative' +
-        '</button>' +
+        '<div class="trip-actions no-print">' +
+          '<button type="button" class="btn btn-secondary" id="export-pdf-btn">' +
+            '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>' +
+            'Export PDF' +
+          '</button>' +
+          ownerActions +
+        '</div>' +
       '</div>' +
+      '<div id="share-panel" class="no-print"></div>' +
       (t.notes ? '<p class="text-muted"><strong>Notes:</strong> ' + esc(t.notes) + '</p>' : '')
     );
   }
@@ -120,7 +137,7 @@
     t.days.forEach((d) => {
       buttons.push('<button type="button" class="tab" role="tab" data-day="' + esc(d.day_number) + '" aria-selected="' + (String(activeDay) === String(d.day_number)) + '">Day ' + esc(d.day_number) + '</button>');
     });
-    return '<h2 style="font-size:1.25rem;">Itinerary</h2><div class="tabs" role="tablist" id="day-tabs">' + buttons.join('') + '</div>';
+    return '<h2 style="font-size:1.25rem;">Itinerary</h2><div class="tabs no-print" role="tablist" id="day-tabs">' + buttons.join('') + '</div>';
   }
 
   function dayCard(d, currency) {
@@ -173,7 +190,117 @@
       activeDay = tab.dataset.day;
       renderDays();
     });
-    document.getElementById('lower-cost-btn').addEventListener('click', requestLowerCost);
+    document.getElementById('export-pdf-btn').addEventListener('click', exportPdf);
+    if (!readOnly) {
+      document.getElementById('lower-cost-btn').addEventListener('click', requestLowerCost);
+      document.getElementById('share-btn').addEventListener('click', createShareLink);
+      loadShareStatus();
+    }
+  }
+
+  /* ---------------- PDF export (browser print -> "Save as PDF") ---------------- */
+
+  let dayBeforePrint = null;
+
+  function showAllDaysForPrint() {
+    if (!trip || dayBeforePrint !== null) return;
+    dayBeforePrint = activeDay;
+    activeDay = 'all';
+    renderDays();
+  }
+
+  function restoreDayAfterPrint() {
+    if (dayBeforePrint === null) return;
+    activeDay = dayBeforePrint;
+    dayBeforePrint = null;
+    renderDays();
+  }
+
+  function exportPdf() {
+    showAllDaysForPrint();
+    window.print();
+  }
+
+  window.addEventListener('beforeprint', showAllDaysForPrint);
+  window.addEventListener('afterprint', restoreDayAfterPrint);
+
+  /* ---------------- Read-only share links (owner only) ---------------- */
+
+  function shareUrl(token) {
+    return new URL('itinerary.html?share=' + encodeURIComponent(token), location.href).href;
+  }
+
+  function renderSharePanel(state) {
+    const panel = document.getElementById('share-panel');
+    if (!panel) return;
+    if (!state || !state.shared) {
+      panel.innerHTML = '';
+      return;
+    }
+    const linkHtml = state.token
+      ? '<div class="share-link-row">' +
+          '<input type="text" class="input" id="share-link" readonly value="' + esc(shareUrl(state.token)) + '" aria-label="Share link">' +
+          '<button type="button" class="btn btn-primary btn-sm" id="copy-share-btn">Copy link</button>' +
+        '</div>' +
+        '<p class="text-muted share-hint">Anyone with this link can view this trip but cannot edit it. Save it now &mdash; for security it is shown only once.</p>'
+      : '<p class="text-muted share-hint">This trip has an active read-only link. Click <strong>Share</strong> to create a new link (the old one will stop working).</p>';
+    panel.innerHTML =
+      '<div class="card share-panel">' +
+        '<div class="share-panel-header"><strong>Read-only share link</strong>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="revoke-share-btn">Stop sharing</button>' +
+        '</div>' +
+        linkHtml +
+      '</div>';
+
+    const copyBtn = document.getElementById('copy-share-btn');
+    if (copyBtn) copyBtn.addEventListener('click', copyShareLink);
+    document.getElementById('revoke-share-btn').addEventListener('click', revokeShareLink);
+  }
+
+  async function loadShareStatus() {
+    try {
+      renderSharePanel(await API.trips.shareStatus(trip.id));
+    } catch (_) {
+      /* sharing status is optional; ignore errors */
+    }
+  }
+
+  async function createShareLink() {
+    const btn = document.getElementById('share-btn');
+    Auth.clearAlert('alert');
+    Auth.setLoading(btn, true, 'Creating link...');
+    try {
+      const result = await API.trips.share(trip.id);
+      renderSharePanel({ shared: true, token: result.token });
+    } catch (err) {
+      Auth.showAlert('alert', Auth.handleError(err), 'error');
+    } finally {
+      Auth.setLoading(btn, false);
+    }
+  }
+
+  async function copyShareLink() {
+    const input = document.getElementById('share-link');
+    const btn = document.getElementById('copy-share-btn');
+    try {
+      await navigator.clipboard.writeText(input.value);
+    } catch (_) {
+      input.select();
+      document.execCommand('copy');
+    }
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy link'; }, 2000);
+  }
+
+  async function revokeShareLink() {
+    if (!window.confirm('Stop sharing this trip? The link will stop working.')) return;
+    try {
+      await API.trips.unshare(trip.id);
+      renderSharePanel({ shared: false });
+      Auth.showAlert('alert', 'Sharing stopped. The old link no longer works.', 'success');
+    } catch (err) {
+      Auth.showAlert('alert', Auth.handleError(err), 'error');
+    }
   }
 
   async function requestLowerCost() {
@@ -200,7 +327,25 @@
     }
   }
 
+  async function loadShared() {
+    const back = document.querySelector('main a[href="dashboard.html"]');
+    if (back && !Auth.isAuthenticated()) back.parentElement.remove();
+    try {
+      trip = await API.shared.get(shareToken);
+      render();
+    } catch (err) {
+      document.getElementById('content').innerHTML = '';
+      Auth.showAlert(
+        'alert',
+        err.status === 404 ? 'This share link is invalid or has been revoked.' : (err.message || 'Could not load the shared trip.'),
+        'error'
+      );
+    }
+    Auth.renderNavbarAuth();
+  }
+
   async function load() {
+    if (readOnly) return loadShared();
     const id = new URLSearchParams(location.search).get('id');
     if (!id || !/^\d+$/.test(id)) {
       document.getElementById('content').innerHTML = '';

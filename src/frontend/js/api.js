@@ -455,6 +455,9 @@
       const isAi = path.startsWith('/itineraries');
       await delay(isAi ? 1200 : 250);
 
+      const shareResult = handleShare(method, path, token);
+      if (shareResult !== undefined) return shareResult;
+
       const tripMatch = path.match(/^\/trips\/(\d+)$/);
       const route = method + ' ' + (tripMatch ? '/trips/:id' : path);
 
@@ -616,6 +619,44 @@
       }
     }
 
+    // Read-only share links (Issue #37). Returns undefined when the path is not a share route.
+    function handleShare(method, path, token) {
+      const SHARES_KEY = 'atp_mock_shares';
+      const manage = path.match(/^\/trips\/(\d+)\/share$/);
+      const shared = path.match(/^\/shared\/([A-Za-z0-9_-]+)$/);
+      if (!manage && !shared) return undefined;
+
+      const shares = read(SHARES_KEY, {});
+      if (shared) {
+        if (method !== 'GET') throw new ApiError(405, 'Method not allowed');
+        const tripId = shares[shared[1]];
+        const trip = read(TRIPS_KEY, []).find((t) => t.id === tripId);
+        if (!trip) throw new ApiError(404, 'Shared trip not found');
+        return { ...stripOwner(trip), id: null, parent_trip_id: null, read_only: true };
+      }
+
+      const user = currentUser(token);
+      const trip = findOwnedTrip(user, Number(manage[1]));
+      const existing = Object.keys(shares).find((k) => shares[k] === trip.id);
+      if (method === 'POST') {
+        if (existing) delete shares[existing];
+        const bytes = crypto.getRandomValues(new Uint8Array(32));
+        const newToken = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        shares[newToken] = trip.id;
+        write(SHARES_KEY, shares);
+        return { token: newToken, permission: 'view', created_at: nowIso() };
+      }
+      if (method === 'GET') {
+        return existing ? { shared: true, permission: 'view', created_at: null } : { shared: false };
+      }
+      if (method === 'DELETE') {
+        if (existing) delete shares[existing];
+        write(SHARES_KEY, shares);
+        return null;
+      }
+      throw new ApiError(405, 'Method not allowed');
+    }
+
     // Saved trips may have start dates in the past; skip that check when updating.
     function validateTripRequestForUpdate(trip, existing) {
       const copy = { ...trip };
@@ -656,6 +697,12 @@
       update: (id, data) => apiRequest('/trips/' + encodeURIComponent(id), { method: 'PUT', body: data }),
       remove: (id) => apiRequest('/trips/' + encodeURIComponent(id), { method: 'DELETE' }),
       weather: (id) => apiRequest('/trips/' + encodeURIComponent(id) + '/weather', { timeout: 30000 }),
+      share: (id) => apiRequest('/trips/' + encodeURIComponent(id) + '/share', { method: 'POST' }),
+      shareStatus: (id) => apiRequest('/trips/' + encodeURIComponent(id) + '/share'),
+      unshare: (id) => apiRequest('/trips/' + encodeURIComponent(id) + '/share', { method: 'DELETE' }),
+    },
+    shared: {
+      get: (token) => apiRequest('/shared/' + encodeURIComponent(token), { auth: false }),
     },
     itineraries: {
       generate: (request) => apiRequest('/itineraries/generate', { method: 'POST', body: request, timeout: LLM_TIMEOUT_MS }),

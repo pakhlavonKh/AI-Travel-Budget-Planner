@@ -371,6 +371,22 @@ Provider failure (timeout, 4xx/5xx, unknown place, malformed data):
 ```json
 { "available": false, "reason": "Weather service unreachable", "is_estimate": true }
 ```
+### 3.6 Sharing (read-only links, Issue #37)
+
+| Method & path | Auth | Request | Success | Errors |
+|---|---|---|---|---|
+| `POST /api/trips/{id}/share` | owner | — | `201 { "token", "permission": "view", "created_at" }` | `401`, `404` |
+| `GET /api/trips/{id}/share` | owner | — | `200 { "shared": bool, "permission", "created_at" }` | `401`, `404` |
+| `DELETE /api/trips/{id}/share` | owner | — | `204` | `401`, `404` |
+| `GET /api/shared/{token}` | none | — | `200 SharedTrip` | `404` |
+
+- One active link per trip; `POST` again rotates the token (old link stops working).
+- The raw token is returned **only once**; the database stores its SHA-256 hash.
+- `SharedTrip` = `Trip` with `id = null`, `parent_trip_id = null`, `read_only = true`.
+- Links grant **view only**: all write endpoints still require the owner's Bearer token.
+- Unknown, revoked, or malformed tokens return the same `404 { "detail": "Shared trip not found" }`.
+- Frontend URL: `pages/itinerary.html?share=<token>`.
+- PDF export is client-side: browser print (`window.print()`) with the `@media print` stylesheet.
 
 ---
 

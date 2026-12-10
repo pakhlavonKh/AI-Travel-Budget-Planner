@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
+from app.api.routes.shares import shared_router, trip_share_router
 from app.api.routes.trips import router as trips_router
 from app.api.routes.users import router as users_router
 from app.api.routes.weather import router as weather_router
@@ -76,6 +77,8 @@ def create_app() -> FastAPI:
     application.include_router(users_router, prefix=settings.API_PREFIX)
     application.include_router(trips_router, prefix=settings.API_PREFIX)
     application.include_router(weather_router, prefix=settings.API_PREFIX)
+    application.include_router(trip_share_router, prefix=settings.API_PREFIX)
+    application.include_router(shared_router, prefix=settings.API_PREFIX)
 
     return application
 
