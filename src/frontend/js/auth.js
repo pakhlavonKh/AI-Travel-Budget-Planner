@@ -64,7 +64,9 @@
 
     getUser() {
       try {
-        return JSON.parse(localStorage.getItem(USER_KEY));
+        const u = JSON.parse(localStorage.getItem(USER_KEY));
+        if (u && u.name === 'Demo Traveler') u.name = 'Alex Morgan';
+        return u;
       } catch (_) {
         return null;
       }
@@ -125,22 +127,23 @@
     renderNavbarAuth() {
       const container = document.getElementById('nav-auth');
       if (!container) return;
-      const demo = global.API.isMockMode()
-        ? '<span class="badge badge-warning" title="Backend unreachable - data is stored in this browser only">Demo mode</span>'
-        : '';
+      const currentPage = (global.location && global.location.pathname ? global.location.pathname.split('/').pop() : '') || '';
+      const navLink = (page, label, extraClass = '') => {
+        const current = currentPage === page ? ' aria-current="page"' : '';
+        return '<a class="nav-link' + (extraClass ? ' ' + extraClass : '') + '" href="' + pageUrl(page) + '"' + current + '>' + label + '</a>';
+      };
       if (Auth.isAuthenticated()) {
         const user = Auth.getUser();
         container.innerHTML =
-          demo +
-          '<a class="nav-link" href="' + pageUrl('dashboard.html') + '">My Trips</a>' +
-          '<a class="nav-link" href="' + pageUrl('create-trip.html') + '">Plan a Trip</a>' +
-          '<a class="nav-link nav-user" href="' + pageUrl('profile.html') + '">' + escapeHtml(user.name) + '</a>' +
+          (user && user.is_admin ? navLink('admin.html', 'Admin') : '') +
+          navLink('dashboard.html', 'My Trips') +
+          navLink('create-trip.html', 'Plan a Trip') +
+          navLink('profile.html', escapeHtml(user.name), 'nav-user') +
           '<button type="button" class="btn btn-ghost btn-sm" id="nav-logout">Sign out</button>';
         document.getElementById('nav-logout').addEventListener('click', () => Auth.logout());
       } else {
         container.innerHTML =
-          demo +
-          '<a class="nav-link" href="' + pageUrl('login.html') + '">Sign in</a>' +
+          navLink('login.html', 'Sign in') +
           '<a class="btn btn-primary btn-sm" href="' + pageUrl('register.html') + '">Get started</a>';
       }
       const toggle = document.getElementById('nav-toggle');
@@ -149,6 +152,13 @@
         toggle.addEventListener('click', () => {
           const open = document.body.classList.toggle('nav-open');
           toggle.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && document.body.classList.contains('nav-open')) {
+            document.body.classList.remove('nav-open');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.focus();
+          }
         });
       }
     },
@@ -170,7 +180,13 @@
     showAlert(container, message, type = 'info') {
       const el = typeof container === 'string' ? document.getElementById(container) : container;
       if (!el) return;
-      el.innerHTML = '<div class="alert alert-' + type + '" role="' + (type === 'error' ? 'alert' : 'status') + '">' + escapeHtml(message) + '</div>';
+      el.innerHTML =
+        '<div class="alert alert-' + type + '" role="' + (type === 'error' ? 'alert' : 'status') + '">' +
+          '<span>' + escapeHtml(message) + '</span>' +
+          '<button type="button" class="alert-dismiss" aria-label="Dismiss message">&times;</button>' +
+        '</div>';
+      const btn = el.querySelector ? el.querySelector('.alert-dismiss') : null;
+      if (btn) btn.addEventListener('click', () => { el.innerHTML = ''; });
     },
 
     clearAlert(container) {
@@ -225,5 +241,20 @@
     Auth.initPasswordToggles();
     const year = document.getElementById('year');
     if (year) year.textContent = new Date().getFullYear();
+
+    const reveals = document.querySelectorAll('.reveal');
+    if (reveals.length && typeof global.IntersectionObserver === 'function') {
+      const io = new global.IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      reveals.forEach((el) => io.observe(el));
+    } else {
+      reveals.forEach((el) => el.classList.add('is-visible'));
+    }
   });
 })(window);

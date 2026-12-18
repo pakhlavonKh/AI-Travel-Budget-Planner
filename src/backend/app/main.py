@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.itineraries import router as itineraries_router
 from app.api.routes.shares import shared_router, trip_share_router
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
         """Return basic API health status."""
         return {"status": "ok"}
 
+    application.include_router(admin_router, prefix=settings.API_PREFIX)
     application.include_router(auth_router, prefix=settings.API_PREFIX)
     application.include_router(users_router, prefix=settings.API_PREFIX)
     application.include_router(trips_router, prefix=settings.API_PREFIX)

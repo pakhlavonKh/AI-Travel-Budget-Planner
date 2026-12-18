@@ -25,11 +25,12 @@
       ? '<span class="badge badge-danger">Over budget</span>'
       : '<span class="badge badge-success">Within budget</span>';
     const variant = t.is_lower_cost_variant ? '<span class="badge badge-warning">Lower-cost</span>' : '';
+    const statusLabel = t.status ? t.status.charAt(0).toUpperCase() + t.status.slice(1) : '';
     return (
       '<article class="card trip-card">' +
         '<div class="trip-card-header">' +
           '<h3>' + esc(t.destination) + '</h3>' +
-          '<span class="badge ' + (STATUS_BADGE[t.status] || '') + '">' + esc(t.status) + '</span>' +
+          '<span class="badge ' + (STATUS_BADGE[t.status] || '') + '">' + esc(statusLabel) + '</span>' +
         '</div>' +
         '<div class="trip-meta">' +
           '<span>' + esc(Auth.formatDate(t.start_date)) + ' &ndash; ' + esc(Auth.formatDate(t.end_date)) + '</span>' +
@@ -46,7 +47,7 @@
         '</div>' +
         '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;">' + budgetBadge + variant + '</div>' +
         '<div class="trip-card-actions">' +
-          '<a class="btn btn-secondary btn-sm" href="itinerary.html?id=' + encodeURIComponent(t.id) + '">View itinerary</a>' +
+          '<a class="btn btn-primary btn-sm" href="itinerary.html?id=' + encodeURIComponent(t.id) + '">View itinerary</a>' +
           '<button type="button" class="btn btn-danger btn-sm" data-delete="' + esc(t.id) + '" data-name="' + esc(t.destination) + '">Delete</button>' +
         '</div>' +
       '</article>'
@@ -56,6 +57,12 @@
   function renderTrips(list) {
     const filters = document.getElementById('trip-filters');
     if (filters) filters.hidden = trips.length === 0;
+    const countEl = document.getElementById('trip-count');
+    if (countEl) {
+      countEl.textContent = list.length === trips.length
+        ? trips.length + (trips.length === 1 ? ' trip' : ' trips')
+        : 'Showing ' + list.length + ' of ' + trips.length;
+    }
     const container = document.getElementById('trips');
     if (!trips.length) {
       container.innerHTML =

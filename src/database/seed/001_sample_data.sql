@@ -155,6 +155,28 @@ BEGIN
             (v_day3_id, 'Afternoon', 'Testaccio Market & Neighbourhood', 'Explore Rome''s traditional food market for fresh pasta and street snacks.', 'Food', 35.00, 'Testaccio', 1),
             (v_day3_id, 'Evening', 'Spanish Steps & Trevi Fountain', 'Evening walk past Trevi Fountain with artisanal gelato before departure.', 'Food', 18.00, 'Trevi & Spagna', 2);
     END IF;
+
+    -- -------------------------------------------------------------------------
+    -- 3. Seeded admin account (password: password123)
+    -- -------------------------------------------------------------------------
+    IF NOT EXISTS (SELECT 1 FROM users WHERE LOWER(email) = 'admin@example.com') THEN
+        INSERT INTO users (
+            name,
+            email,
+            password_hash,
+            default_currency,
+            default_interests,
+            is_admin
+        )
+        VALUES (
+            'Site Admin',
+            'admin@example.com',
+            '$2b$12$o1FkQnoCR6DTnJjhSYpvCuNxHyDLeedTGiGdobcGrsBXGTPuuW7fm',
+            'USD',
+            '["culture", "food"]'::jsonb,
+            TRUE
+        );
+    END IF;
 END $$;
 
 COMMIT;

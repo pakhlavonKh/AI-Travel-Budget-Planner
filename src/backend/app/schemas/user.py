@@ -105,6 +105,7 @@ class UserRead(BaseModel):
     email: str
     default_currency: str
     default_interests: list[str]
+    is_admin: bool = False
     created_at: datetime
     updated_at: datetime
 

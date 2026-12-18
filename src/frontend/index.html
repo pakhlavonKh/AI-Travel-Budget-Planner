@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="description" content="Plan personalized trips with AI-generated itineraries and accurate, category-based budgets.">
   <title>AI Travel Planner - Smart itineraries within your budget</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=3">
 </head>
 <body>
   <header class="navbar">
@@ -26,17 +26,31 @@
     <section class="hero">
       <div class="container hero-inner">
         <div>
-          <h1>Plan smarter trips that fit your budget</h1>
-          <p>Tell us where you want to go, how long you have, and what you love. Our AI builds a day-by-day itinerary, and our budget engine calculates exactly what it will cost.</p>
+          <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>AI-powered planning &middot; Backend-verified budgets</span>
+          <h1>Plan smarter trips that actually fit your budget</h1>
+          <p>Tell us where you want to go, how long you have, and what you love. Our AI crafts a realistic day-by-day itinerary while our budget engine calculates every category down to the cent.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" id="hero-cta" href="pages/register.html">Start planning for free</a>
-            <a class="btn btn-secondary btn-lg" href="#how-it-works">See how it works</a>
+            <a class="btn btn-secondary btn-lg" href="#destinations">Explore destinations</a>
+          </div>
+          <div class="hero-stats">
+            <div><div class="hero-stat-val">5</div><div class="hero-stat-lbl">Cost categories</div></div>
+            <div><div class="hero-stat-val">30+</div><div class="hero-stat-lbl">City baselines</div></div>
+            <div><div class="hero-stat-val">Live ECB</div><div class="hero-stat-lbl">Exchange rates</div></div>
+            <div><div class="hero-stat-val">Maps + FX</div><div class="hero-stat-lbl">Weather &amp; PDF</div></div>
           </div>
         </div>
         <div class="hero-preview" aria-label="Example budget preview">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
-            <strong>Rome, Italy &middot; 3 days</strong>
+            <strong>Rome, Italy &middot; 3 days &middot; 2 travelers</strong>
             <span class="badge badge-success">Within budget</span>
+          </div>
+          <div class="category-bar" aria-hidden="true" style="margin-bottom:0.85rem;">
+            <div class="category-bar-segment" data-category="Accommodation" style="width:40.8%"></div>
+            <div class="category-bar-segment" data-category="Food" style="width:27.2%"></div>
+            <div class="category-bar-segment" data-category="Transportation" style="width:6.4%"></div>
+            <div class="category-bar-segment" data-category="Attractions & Activities" style="width:18.9%"></div>
+            <div class="category-bar-segment" data-category="Miscellaneous" style="width:6.7%"></div>
           </div>
           <div class="preview-row"><span>Accommodation</span><strong>&euro;540</strong></div>
           <div class="preview-row"><span>Food</span><strong>&euro;360</strong></div>
@@ -45,14 +59,105 @@
           <div class="preview-row"><span>Miscellaneous</span><strong>&euro;90</strong></div>
           <div class="preview-row" style="border:none;font-size:1.05rem;"><span><strong>Estimated total</strong></span><strong>&euro;1,325 / &euro;1,500</strong></div>
           <div class="progress" style="margin-top:0.5rem;"><div class="progress-bar" style="width:88%"></div></div>
+          <div class="hero-preview-day">
+            <strong>Day 1 &middot; Ancient Rome &amp; Trastevere</strong>
+            Colosseum &amp; Roman Forum (Morning) &rarr; Piazza Navona &amp; Pantheon (Afternoon) &rarr; Trastevere dinner (Evening)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="destinations">
+      <div class="container">
+        <div class="section-title reveal">
+          <span class="section-kicker">Curated ideas</span>
+          <h2>Popular trips ready to customize</h2>
+          <p class="text-muted">Pick a destination to pre-fill your trip planner with realistic regional budget baselines.</p>
+        </div>
+        <div class="grid grid-4">
+          <article class="card dest-card reveal">
+            <div class="dest-cover dest-cover--rome">
+              <span class="dest-tag">3 days &middot; History &amp; Food</span>
+              <h3>Rome, Italy</h3>
+              <svg class="dest-cover-art" viewBox="0 0 64 64" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 54h48M12 54V28c0-8 9-14 20-14s20 6 20 14v26M22 54V38a10 10 0 0 1 20 0v16M18 28h28"/></svg>
+            </div>
+            <div class="dest-body">
+              <p class="dest-highlights">Colosseum, Vatican Museums, espresso bars, and sunset walks in Trastevere.</p>
+              <div class="dest-footer">
+                <span class="dest-price">&euro;1,500 <span class="text-muted" style="font-weight:400;font-size:0.82rem;">/ 2 ppl</span></span>
+                <a class="btn btn-secondary btn-sm" href="pages/create-trip.html?destination=Rome%2C%20Italy&budget=1500&currency=EUR">Plan this &rarr;</a>
+              </div>
+            </div>
+          </article>
+          <article class="card dest-card reveal">
+            <div class="dest-cover dest-cover--tokyo">
+              <span class="dest-tag">5 days &middot; Culture &amp; Tech</span>
+              <h3>Tokyo, Japan</h3>
+              <svg class="dest-cover-art" viewBox="0 0 64 64" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 22h44M14 30h36M20 22v32M44 22v32M26 14h12l4 8H22l4-8z"/></svg>
+            </div>
+            <div class="dest-body">
+              <p class="dest-highlights">Senso-ji Temple, Shibuya Crossing, Tsukiji street food, and Shinjuku alleys.</p>
+              <div class="dest-footer">
+                <span class="dest-price">&yen;220,000 <span class="text-muted" style="font-weight:400;font-size:0.82rem;">/ 2 ppl</span></span>
+                <a class="btn btn-secondary btn-sm" href="pages/create-trip.html?destination=Tokyo%2C%20Japan&budget=220000&currency=JPY">Plan this &rarr;</a>
+              </div>
+            </div>
+          </article>
+          <article class="card dest-card reveal">
+            <div class="dest-cover dest-cover--istanbul">
+              <span class="dest-tag">4 days &middot; Bosphorus &amp; Markets</span>
+              <h3>Istanbul, T&uuml;rkiye</h3>
+              <svg class="dest-cover-art" viewBox="0 0 64 64" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 54h40M16 54V34a16 16 0 0 1 32 0v20M32 10v8M14 54V22M50 54V22"/></svg>
+            </div>
+            <div class="dest-body">
+              <p class="dest-highlights">Hagia Sophia, Grand Bazaar, ferry across the Bosphorus, and Kad&imath;k&ouml;y street food.</p>
+              <div class="dest-footer">
+                <span class="dest-price">&#8378;32,000 <span class="text-muted" style="font-weight:400;font-size:0.82rem;">/ 2 ppl</span></span>
+                <a class="btn btn-secondary btn-sm" href="pages/create-trip.html?destination=Istanbul%2C%20T%C3%BCrkiye&budget=32000&currency=TRY">Plan this &rarr;</a>
+              </div>
+            </div>
+          </article>
+          <article class="card dest-card reveal">
+            <div class="dest-cover dest-cover--paris">
+              <span class="dest-tag">3 days &middot; Art &amp; Caf&eacute;s</span>
+              <h3>Paris, France</h3>
+              <svg class="dest-cover-art" viewBox="0 0 64 64" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 8l-6 26-10 20h32L38 34 32 8zM23 36h18M19 46h26"/></svg>
+            </div>
+            <div class="dest-body">
+              <p class="dest-highlights">Louvre, Seine riverfront, Montmartre bakeries, and Le Marais boutiques.</p>
+              <div class="dest-footer">
+                <span class="dest-price">&euro;1,650 <span class="text-muted" style="font-weight:400;font-size:0.82rem;">/ 2 ppl</span></span>
+                <a class="btn btn-secondary btn-sm" href="pages/create-trip.html?destination=Paris%2C%20France&budget=1650&currency=EUR">Plan this &rarr;</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="preview" style="background:var(--color-surface);border-top:1px solid var(--color-border);border-bottom:1px solid var(--color-border);">
+      <div class="container">
+        <div class="section-title reveal">
+          <span class="section-kicker">Interactive preview</span>
+          <h2>See how a trip breaks down</h2>
+          <p class="text-muted">Switch destinations to preview a real 5-category budget and Day 1 schedule.</p>
+        </div>
+        <div class="card showcase-card reveal">
+          <div class="showcase-tabs" role="tablist" id="sample-tabs" aria-label="Sample destinations">
+            <button type="button" class="tab" role="tab" data-sample="rome" aria-selected="true">Rome &middot; &euro;1,325</button>
+            <button type="button" class="tab" role="tab" data-sample="tokyo" aria-selected="false">Tokyo &middot; &yen;185,000</button>
+            <button type="button" class="tab" role="tab" data-sample="istanbul" aria-selected="false">Istanbul &middot; &#8378;28,400</button>
+          </div>
+          <div class="showcase-body" id="sample-body"></div>
         </div>
       </div>
     </section>
 
     <section class="section" id="features">
       <div class="container">
-        <div class="section-title">
-          <h2>Everything you need to plan a trip</h2>
+        <div class="section-title reveal">
+          <span class="section-kicker">Built for real trips</span>
+          <h2>Everything you need in one planner</h2>
           <p class="text-muted">AI handles the creative planning. Our backend handles the math, so your budget is never a guess.</p>
         </div>
         <div class="grid grid-3">
@@ -119,10 +224,13 @@
 
     <section class="section">
       <div class="container">
-        <div class="cta">
+        <div class="cta reveal">
           <h2>Ready for your next adventure?</h2>
-          <p class="text-muted">Create a free account and plan your first trip in minutes.</p>
-          <a class="btn btn-primary btn-lg" id="bottom-cta" href="pages/register.html">Plan my trip</a>
+          <p class="text-muted">Create a free account and start planning itineraries, interactive maps, and budgets in minutes.</p>
+          <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+            <a class="btn btn-primary btn-lg" id="bottom-cta" href="pages/register.html">Plan my trip</a>
+            <a class="btn btn-secondary btn-lg" href="pages/login.html">Sign in</a>
+          </div>
         </div>
       </div>
     </section>
@@ -135,8 +243,8 @@
     </div>
   </footer>
 
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/pages/index.js"></script>
+  <script src="js/api.js?v=3"></script>
+  <script src="js/auth.js?v=3"></script>
+  <script src="js/pages/index.js?v=3"></script>
 </body>
 </html>
