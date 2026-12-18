@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Admin Dashboard - AI Travel Planner</title>
+  <link rel="stylesheet" href="../css/styles.css?v=3">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container">
+      <a class="brand" href="../index.html">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>
+        AI Travel Planner
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <nav class="nav-links" id="nav-auth" aria-label="Main navigation"></nav>
+    </div>
+  </header>
+
+  <main class="section-sm">
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <span class="badge badge-info" style="margin-bottom:0.4rem;">Administrator</span>
+          <h1>Admin Dashboard</h1>
+          <p class="text-muted" style="margin:0;">Platform overview, user roles, and trip moderation.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="refresh-admin-btn">Refresh data</button>
+      </div>
+
+      <div id="alert"></div>
+
+      <div class="grid grid-4" style="margin-bottom:1.5rem;">
+        <div class="card stat-card">
+          <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <div><div class="stat-value" id="stat-users">&ndash;</div><div class="stat-label">Total users</div></div>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <div><div class="stat-value" id="stat-trips">&ndash;</div><div class="stat-label">Total trips</div></div>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span>
+          <div><div class="stat-value" id="stat-shares">&ndash;</div><div class="stat-label">Active share links</div></div>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+          <div><div class="stat-value" id="stat-over">&ndash;</div><div class="stat-label">Over-budget trips</div></div>
+        </div>
+      </div>
+
+      <section class="card admin-section">
+        <div class="admin-section-head">
+          <h2>Top destinations &amp; status summary</h2>
+          <span class="text-muted" id="status-summary" style="font-size:0.9rem;"></span>
+        </div>
+        <div class="top-dest-list" id="top-destinations">
+          <span class="text-muted">Loading...</span>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-section-head">
+          <h2>Users (<span id="users-count">0</span>)</h2>
+          <input class="input" type="search" id="search-users" placeholder="Search users by name or email..." aria-label="Search users">
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Currency</th>
+                <th>Trips</th>
+                <th>Role</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody">
+              <tr><td colspan="6" class="text-muted">Loading users...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-section-head">
+          <h2>All trips (<span id="trips-count">0</span>)</h2>
+          <input class="input" type="search" id="search-all-trips" placeholder="Search by destination or owner..." aria-label="Search all trips">
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Destination</th>
+                <th>Owner</th>
+                <th>Dates</th>
+                <th>Estimated / Budget</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="trips-tbody">
+              <tr><td colspan="6" class="text-muted">Loading trips...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>&copy; <span id="year"></span> AI Travel Planner</span>
+      <span>Admin Console</span>
+    </div>
+  </footer>
+
+  <script src="../js/api.js?v=3"></script>
+  <script src="../js/auth.js?v=3"></script>
+  <script src="../js/pages/admin.js?v=3"></script>
+</body>
+</html>

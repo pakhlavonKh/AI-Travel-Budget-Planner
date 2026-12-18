@@ -275,7 +275,7 @@
       const ts = nowIso();
       write(USERS_KEY, [{
         id: nextId('user'),
-        name: 'Demo Traveler',
+        name: 'Alex Morgan',
         email: 'traveler@example.com',
         password_hash: mockHash('password123'),
         default_currency: 'USD',
@@ -447,10 +447,10 @@
         includes_flights: false,
         includes_accommodation: true,
         cost_basis: 'regional_fallback',
-        cost_profile: 'Demo baseline',
+        cost_profile: 'Standard baseline',
         exchange_rate: null,
         exchange_rate_timestamp: null,
-        notes: 'Demo-mode estimate. Excludes international flights and travel insurance.',
+        notes: 'Estimated budget. Excludes international flights and travel insurance.',
       };
       return trip;
     }
@@ -808,6 +808,13 @@
     itineraries: {
       generate: (request) => apiRequest('/itineraries/generate', { method: 'POST', body: request, timeout: LLM_TIMEOUT_MS }),
       alternatives: (payload) => apiRequest('/itineraries/alternatives', { method: 'POST', body: payload, timeout: LLM_TIMEOUT_MS }),
+    },
+    admin: {
+      stats: () => apiRequest('/admin/stats'),
+      users: () => apiRequest('/admin/users'),
+      setRole: (id, isAdmin) => apiRequest('/admin/users/' + encodeURIComponent(id) + '/role', { method: 'PATCH', body: { is_admin: isAdmin } }),
+      trips: () => apiRequest('/admin/trips'),
+      deleteTrip: (id) => apiRequest('/admin/trips/' + encodeURIComponent(id), { method: 'DELETE' }),
     },
     storageKeys: { TOKEN_KEY, USER_KEY },
   };

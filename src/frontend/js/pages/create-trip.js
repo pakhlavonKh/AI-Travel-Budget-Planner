@@ -26,6 +26,7 @@
       prompt: document.getElementById('prompt'),
     };
     const durationEl = document.getElementById('duration');
+    const budgetHintEl = document.getElementById('budget-hint');
     const notesCount = document.getElementById('notes-count');
     const promptCount = document.getElementById('prompt-count');
     const submit = document.getElementById('submit-btn');
@@ -67,6 +68,35 @@
     f.start_date.min = today;
     f.end_date.min = today;
 
+    // Support prefill from curated destination cards on the landing page
+    const urlParams = new URLSearchParams(location.search);
+    const qDest = urlParams.get('destination');
+    const qBudget = urlParams.get('budget');
+    const qCurrency = urlParams.get('currency');
+    if (qDest) f.destination.value = qDest;
+    if (qBudget && Number(qBudget) > 0) f.budget_total.value = qBudget;
+    if (qCurrency && Array.from(f.currency.options).some((o) => o.value === qCurrency)) {
+      f.currency.value = qCurrency;
+      touchedCurrency = true;
+    }
+
+    function updateBudgetHint() {
+      if (!budgetHintEl) return;
+      const budget = Number(f.budget_total.value);
+      const travelers = Number(f.travelers_count.value);
+      if (!(budget > 0) || !(travelers >= 1)) {
+        budgetHintEl.innerHTML = '';
+        return;
+      }
+      const cur = f.currency.value || 'USD';
+      const parts = [Auth.formatMoney(budget / travelers, cur) + ' / person'];
+      if (f.start_date.value && f.end_date.value) {
+        const days = dayDiff(f.start_date.value, f.end_date.value) + 1;
+        if (days > 0) parts.push(Auth.formatMoney(budget / days, cur) + ' / day');
+      }
+      budgetHintEl.innerHTML = '<span class="budget-estimate-hint">&approx; ' + Auth.escapeHtml(parts.join(' \u00b7 ')) + '</span>';
+    }
+
     function updateDuration() {
       const s = f.start_date.value;
       const e = f.end_date.value;
@@ -77,7 +107,15 @@
       } else {
         durationEl.textContent = '—';
       }
+      updateBudgetHint();
     }
+    document.querySelectorAll('[data-quick-destination]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        f.destination.value = btn.dataset.quickDestination;
+        setError('destination', '');
+        if (!f.start_date.value) f.start_date.focus();
+      });
+    });
     f.start_date.addEventListener('change', () => {
       if (f.start_date.value && (!f.end_date.value || f.end_date.value < f.start_date.value)) {
         f.end_date.value = f.start_date.value;
@@ -85,6 +123,9 @@
       updateDuration();
     });
     f.end_date.addEventListener('change', updateDuration);
+    f.budget_total.addEventListener('input', updateBudgetHint);
+    f.travelers_count.addEventListener('input', updateBudgetHint);
+    f.currency.addEventListener('change', updateBudgetHint);
     f.notes.addEventListener('input', () => (notesCount.textContent = f.notes.value.length));
     if (f.prompt && promptCount) {
       f.prompt.addEventListener('input', () => (promptCount.textContent = f.prompt.value.length));

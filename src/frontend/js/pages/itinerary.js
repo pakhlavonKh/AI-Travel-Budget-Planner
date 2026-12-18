@@ -77,7 +77,14 @@
   }
 
   function categories(t) {
-    const cards = (t.budget_breakdown || []).map((c) => {
+    const breakdown = t.budget_breakdown || [];
+    const barSegments = breakdown.map((c) => {
+      const pct = t.estimated_total > 0 ? (c.estimated_amount / t.estimated_total) * 100 : 0;
+      return pct > 0
+        ? '<div class="category-bar-segment" data-category="' + esc(c.category) + '" style="width:' + pct.toFixed(2) + '%" title="' + esc(c.category) + ': ' + Math.round(pct) + '%"></div>'
+        : '';
+    }).join('');
+    const cards = breakdown.map((c) => {
       const share = t.estimated_total > 0 ? Math.round((c.estimated_amount / t.estimated_total) * 100) : 0;
       return (
         '<div class="card category-card" data-category="' + esc(c.category) + '">' +
@@ -87,7 +94,11 @@
         '</div>'
       );
     });
-    return '<h2 style="font-size:1.25rem;">Budget breakdown</h2><div class="grid grid-5" style="margin-bottom:1.25rem;">' + cards.join('') + '</div>';
+    return (
+      '<h2 style="font-size:1.25rem;">Budget breakdown</h2>' +
+      (barSegments ? '<div class="category-bar" aria-hidden="true">' + barSegments + '</div>' : '') +
+      '<div class="grid grid-5" style="margin-bottom:1.25rem;">' + cards.join('') + '</div>'
+    );
   }
 
   const FX_SOURCES = {
@@ -124,7 +135,7 @@
     ];
     const fx = exchangeRateNote(m, t.currency);
     if (fx) items.push(fx);
-    if (m.cost_profile) items.push('Cost profile: ' + esc(m.cost_profile) + ' (' + esc(m.cost_basis || 'estimate') + ').');
+    if (m.cost_profile) items.push('Cost profile: ' + esc(m.cost_profile) + ' (' + esc(String(m.cost_basis || 'estimate').replace(/_/g, ' ')) + ').');
     if (m.notes) items.push(esc(m.notes));
     return (
       '<div class="disclaimer" style="margin-bottom:2rem;">' +
@@ -147,7 +158,7 @@
     const dayTotal = activities.reduce((sum, a) => sum + Number(a.cost || 0), 0);
     const rows = activities.map((a) =>
       '<div class="activity">' +
-        '<div class="activity-period">' + esc(a.period) + '</div>' +
+        '<div class="activity-period"><span class="activity-period-badge" data-period="' + esc(a.period) + '">' + esc(a.period) + '</span></div>' +
         '<div>' +
           '<h4>' + esc(a.title) + '</h4>' +
           '<p>' + esc(a.description) + '</p>' +
@@ -186,11 +197,23 @@
       header(trip) + metrics(trip) + categories(trip) + disclaimer(trip) + tabs(trip) + '<div id="days"></div>';
     renderDays();
 
-    document.getElementById('day-tabs').addEventListener('click', (e) => {
+    const dayTabsEl = document.getElementById('day-tabs');
+    dayTabsEl.addEventListener('click', (e) => {
       const tab = e.target.closest('.tab');
       if (!tab) return;
       activeDay = tab.dataset.day;
       renderDays();
+    });
+    dayTabsEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const tabList = Array.from(dayTabsEl.querySelectorAll('.tab'));
+      const idx = tabList.indexOf(document.activeElement);
+      if (idx === -1) return;
+      e.preventDefault();
+      const next = tabList[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabList.length) % tabList.length];
+      activeDay = next.dataset.day;
+      renderDays();
+      next.focus();
     });
     document.getElementById('export-pdf-btn').addEventListener('click', exportPdf);
     if (!readOnly) {
@@ -400,7 +423,18 @@
   }
 
   async function revokeShareLink() {
-    if (!window.confirm('Stop sharing this trip? The link will stop working.')) return;
+    const btn = document.getElementById('revoke-share-btn');
+    if (btn && btn.dataset.confirming !== '1') {
+      btn.dataset.confirming = '1';
+      btn.textContent = 'Confirm stop sharing';
+      setTimeout(() => {
+        if (btn.isConnected && btn.dataset.confirming === '1') {
+          btn.dataset.confirming = '';
+          btn.textContent = 'Stop sharing';
+        }
+      }, 4000);
+      return;
+    }
     try {
       await API.trips.unshare(trip.id);
       renderSharePanel({ shared: false });
