@@ -24,6 +24,9 @@ class Settings(BaseSettings):
 
     LLM_API_KEY: str = ""
     LLM_MODEL: str = ""
+    LLM_BASE_URL: str = "https://api.openai.com/v1"
+    LLM_TIMEOUT_SECONDS: float = 45.0
+    LLM_MAX_RETRIES: int = 2
 
     SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"

@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import random
 import re
 import time
@@ -266,12 +265,6 @@ def _backoff_delay(attempt: int, retry_after: float | None = None) -> float:
     return min(base + random.uniform(0, 0.5), MAX_BACKOFF_SECONDS)
 
 
-def _setting(name: str, default: str) -> str:
-    """Read an optional setting from config or environment."""
-    value = getattr(settings, name, None) or os.getenv(name)
-    return str(value) if value else default
-
-
 # ---------------------------------------------------------------------------
 # Factory / FastAPI dependency
 # ---------------------------------------------------------------------------
@@ -291,7 +284,7 @@ def get_llm_client() -> LLMClient:
     return OpenAICompatibleClient(
         api_key=settings.LLM_API_KEY,
         model=settings.LLM_MODEL,
-        base_url=_setting("LLM_BASE_URL", DEFAULT_BASE_URL),
-        timeout=float(_setting("LLM_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT_SECONDS))),
-        max_retries=int(_setting("LLM_MAX_RETRIES", str(DEFAULT_MAX_RETRIES))),
+        base_url=settings.LLM_BASE_URL or DEFAULT_BASE_URL,
+        timeout=settings.LLM_TIMEOUT_SECONDS,
+        max_retries=settings.LLM_MAX_RETRIES,
     )

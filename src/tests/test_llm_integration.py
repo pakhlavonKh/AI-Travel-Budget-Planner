@@ -438,3 +438,46 @@ def test_fake_client_records_calls_and_replays_sequence():
         fake.complete_json(MESSAGES)
     assert fake.complete_json(MESSAGES) == itinerary(1)
     assert len(fake.calls) == 2
+
+
+# ---------------------------------------------------------------------------
+# Optional LLM settings are read from `.env` (LLM_BASE_URL / timeout / retries)
+# ---------------------------------------------------------------------------
+
+
+def test_settings_read_optional_llm_values_from_env_file(tmp_path, monkeypatch) -> None:
+    from app.core.config import Settings
+
+    for name in ("LLM_BASE_URL", "LLM_TIMEOUT_SECONDS", "LLM_MAX_RETRIES"):
+        monkeypatch.delenv(name, raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "SECRET_KEY=" + "x" * 40 + "\n"
+        "LLM_BASE_URL=http://127.0.0.1:11434/v1\n"
+        "LLM_TIMEOUT_SECONDS=120\n"
+        "LLM_MAX_RETRIES=0\n",
+        encoding="utf-8",
+    )
+
+    loaded = Settings(_env_file=env_file)
+
+    assert loaded.LLM_BASE_URL == "http://127.0.0.1:11434/v1"
+    assert loaded.LLM_TIMEOUT_SECONDS == 120.0
+    assert loaded.LLM_MAX_RETRIES == 0
+
+
+def test_get_llm_client_uses_configured_base_url_timeout_and_retries(monkeypatch) -> None:
+    from app.services import llm_client as module
+
+    monkeypatch.setattr(module.settings, "LLM_API_KEY", "test-key")
+    monkeypatch.setattr(module.settings, "LLM_MODEL", "test-model")
+    monkeypatch.setattr(module.settings, "LLM_BASE_URL", "http://127.0.0.1:11434/v1/")
+    monkeypatch.setattr(module.settings, "LLM_TIMEOUT_SECONDS", 120.0)
+    monkeypatch.setattr(module.settings, "LLM_MAX_RETRIES", 0)
+
+    client = module.get_llm_client()
+
+    assert isinstance(client, module.OpenAICompatibleClient)
+    assert client.base_url == "http://127.0.0.1:11434/v1"
+    assert client.timeout == 120.0
+    assert client.max_retries == 0
